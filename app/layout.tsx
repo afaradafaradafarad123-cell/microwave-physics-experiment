@@ -23,7 +23,7 @@ const description =
   'مشروع بحث فيزياء تفاعلي يدرس العلاقة بين المسافة ومعدل نقل البيانات في شبكات Wi-Fi بتردد 2.4 GHz وتأثير تداخل أفران الميكروويف.'
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://wifi-lab-research.vercel.app'),
+  metadataBase: new URL('https://physics-simulation-abdulrahman-hisham.pages.dev'),
   title: {
     default: title,
     template: '%s | عبدالرحمن هشام',

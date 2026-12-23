@@ -192,7 +192,7 @@ export function Hero() {
                 ابدأ التجربة
               </a>
               <a
-                href="#research"
+                href="/research/"
                 className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-border bg-background/60 px-6 text-sm font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-muted sm:text-base"
               >
                 استكشف البحث
@@ -227,7 +227,7 @@ export function Hero() {
 
       <div className="wrap pb-10 sm:pb-14">
         <a
-          href="#research"
+          href="/research/"
           data-hero-scroll
           className="group inline-flex items-center gap-3 rounded-full border border-border bg-background/60 py-2 pe-5 ps-2 text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
         >
