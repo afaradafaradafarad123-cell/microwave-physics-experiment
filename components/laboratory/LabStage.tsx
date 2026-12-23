@@ -3,9 +3,11 @@
 import { Component, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import dynamic from 'next/dynamic'
 import {
+  Box,
   Camera,
   Eye,
   EyeOff,
+  Map as MapIcon,
   Maximize2,
   Minimize2,
   RefreshCw,
@@ -13,13 +15,13 @@ import {
 } from 'lucide-react'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { ActionButton } from '@/components/ui/action-button'
-import { LabFallback } from '@/components/3d/LabFallback'
+import { LabMap2D } from './LabMap2D'
 import type { LabelElementMap, LabelTone, OverlayLabel } from '@/components/3d/labels'
 import { LAB_FULLSCREEN_EVENT } from '@/lib/lab-events'
 import { QUALITY_STORAGE_KEY, loadPreference, savePreference } from '@/lib/storage'
 import { formatNumber } from '@/lib/simulation'
 import { cn } from '@/lib/utils'
-import type { CameraPreset, QualityProfile } from '@/types/experiment'
+import type { CameraPreset, QualityProfile, StageView } from '@/types/experiment'
 
 const LabScene = dynamic(() => import('@/components/3d/LabScene'), {
   ssr: false,
@@ -103,6 +105,7 @@ export function LabStage() {
   const captureRef = useRef<(() => string | null) | null>(null)
   const labelElsRef = useRef<LabelElementMap>(new Map())
 
+  const [view, setView] = useState<StageView>('3d')
   const [preset, setPreset] = useState<CameraPreset>('overview')
   const [presetNonce, setPresetNonce] = useState(0)
   const [showLabels, setShowLabels] = useState(true)
@@ -118,14 +121,25 @@ export function LabStage() {
   const noticeTimer = useRef<number | null>(null)
 
   const resolvedQuality: QualityProfile = qualityPref === 'auto' ? detectedQuality : qualityPref
+  const force2d = webgl === 'missing' || sceneFailed
+  const effectiveView: StageView = force2d ? '2d' : view
+  const is3d = effectiveView === '3d'
 
   const labels = useMemo<OverlayLabel[]>(() => {
     if (!showLabels) return []
-    const distance = config.distance
-    const { microwave } = metrics.geometry
+    const { geometry } = metrics
+    const { router, laptop, microwave } = geometry
+    const d = metrics.distance
+    const dx = laptop.x - router.x
+    const dz = laptop.z - router.z
+    const length = Math.hypot(dx, dz) || 1
+    const nx = -dz / length
+    const nz = dx / length
+    const upward = nz > 0 ? -1 : 1
+
     const list: OverlayLabel[] = [
-      { id: 'router', text: 'الراوتر · Router', position: [0, 0.48, 0], tone: 'blue' },
-      { id: 'laptop', text: 'اللابتوب · Laptop', position: [distance, 0.44, 0], tone: 'gold' },
+      { id: 'router', text: 'الراوتر · Router', position: [router.x, 0.48, router.z], tone: 'blue' },
+      { id: 'laptop', text: 'اللابتوب · Laptop', position: [laptop.x, 0.44, laptop.z], tone: 'gold' },
       {
         id: 'microwave',
         text: config.microwaveOn ? 'الميكروويف · ON 2.45 GHz' : 'الميكروويف · OFF',
@@ -134,27 +148,28 @@ export function LabStage() {
       },
       {
         id: 'distance',
-        text: `d = ${formatNumber(distance, 1)} m`,
-        position: [distance / 2, 0.36, -0.62],
+        text: `d = ${formatNumber(d, 2)} m`,
+        position: [(router.x + laptop.x) / 2 + nx * upward * 0.72, 0.36, (router.z + laptop.z) / 2 + nz * upward * 0.72],
         tone: 'gold',
         emphasis: true,
       },
     ]
     if (resolvedQuality !== 'low') {
-      const step = distance > 6 ? 2 : 1
-      for (let value = step; value <= distance + 0.001; value += step) {
-        if (Math.abs(value - distance) < 0.75) continue
+      const step = d > 6 ? 2 : 1
+      for (let value = step; value <= d + 0.001; value += step) {
+        if (Math.abs(value - d) < 0.75) continue
+        const fraction = value / d
         list.push({
           id: `tick-${value}`,
           text: `${value} m`,
-          position: [value, 0.08, -0.74],
+          position: [router.x + dx * fraction, 0.08, router.z + dz * fraction],
           tone: 'gold',
           emphasis: true,
         })
       }
     }
     return list
-  }, [showLabels, config.distance, config.microwaveOn, metrics.geometry, resolvedQuality])
+  }, [showLabels, config.microwaveOn, metrics, resolvedQuality])
 
   useEffect(() => {
     setDetectedQuality(detectQuality())
@@ -255,22 +270,12 @@ export function LabStage() {
     showNotice('تم حفظ صورة توضيحية للمشهد — ليست قياسًا علميًا.')
   }
 
-  const active = inView && pageVisible && webgl === 'ok' && !sceneFailed
-  const useFallback = webgl === 'missing' || sceneFailed
-  const fallbackNode = (
-    <LabFallback
-      reason={
-        sceneFailed
-          ? 'تعذّر تشغيل المشهد ثلاثي الأبعاد على هذا الجهاز، وتم التحويل إلى العرض ثنائي الأبعاد. جميع الحسابات والرسوم تعمل بشكل كامل.'
-          : undefined
-      }
-    />
-  )
+  const active = inView && pageVisible && webgl === 'ok' && !sceneFailed && is3d
 
   const statusChip = (
     <div className="flex flex-wrap items-center gap-1.5">
       <span className="mono-num rounded-full border border-border bg-background/85 px-2.5 py-1 text-[11px] font-semibold text-foreground backdrop-blur-sm">
-        {`d = ${formatNumber(config.distance, 1)} m`}
+        {`d = ${formatNumber(metrics.distance, 2)} m`}
       </span>
       <span className="hidden rounded-full border border-border bg-background/85 px-2.5 py-1 text-[11px] font-medium text-muted-foreground backdrop-blur-sm sm:inline-flex">
         2.4 GHz
@@ -285,6 +290,45 @@ export function LabStage() {
       >
         {config.microwaveOn ? 'الميكروويف ON' : 'الميكروويف OFF'}
       </span>
+    </div>
+  )
+
+  const viewSwitch = (
+    <div
+      role="group"
+      aria-label="تبديل طريقة العرض بين المشهد ثلاثي الأبعاد والخريطة ثنائية الأبعاد"
+      className="flex items-center gap-0.5 rounded-xl border border-border bg-background/88 p-0.5 backdrop-blur-sm"
+    >
+      <button
+        type="button"
+        onClick={() => setView('3d')}
+        aria-pressed={effectiveView === '3d'}
+        disabled={force2d}
+        title={force2d ? 'WebGL غير متاح على هذا الجهاز — العرض ثنائي الأبعاد' : 'المشهد ثلاثي الأبعاد'}
+        className={cn(
+          'inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium transition-colors sm:text-xs',
+          effectiveView === '3d'
+            ? 'bg-primary text-primary-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground disabled:opacity-40',
+        )}
+      >
+        <Box className="size-3.5" aria-hidden="true" />
+        3D
+      </button>
+      <button
+        type="button"
+        onClick={() => setView('2d')}
+        aria-pressed={effectiveView === '2d'}
+        className={cn(
+          'inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2.5 text-[11px] font-medium transition-colors sm:text-xs',
+          effectiveView === '2d'
+            ? 'bg-primary text-primary-foreground shadow-sm'
+            : 'text-muted-foreground hover:text-foreground',
+        )}
+      >
+        <MapIcon className="size-3.5" aria-hidden="true" />
+        خريطة 2D
+      </button>
     </div>
   )
 
@@ -315,7 +359,6 @@ export function LabStage() {
         variant="outline"
         size="icon"
         onClick={captureScene}
-        disabled={useFallback}
         aria-label="التقاط صورة توضيحية للمشهد"
         title="التقاط صورة للمشهد"
         className="bg-background/85 backdrop-blur-sm"
@@ -335,6 +378,19 @@ export function LabStage() {
     </div>
   )
 
+  const fullscreenOnly = (
+    <ActionButton
+      variant="outline"
+      size="icon"
+      onClick={() => void toggleFullscreen()}
+      aria-label={isFullscreen ? 'الخروج من ملء الشاشة' : 'ملء الشاشة'}
+      title={isFullscreen ? 'الخروج من ملء الشاشة (Esc)' : 'ملء الشاشة (F)'}
+      className="bg-background/85 backdrop-blur-sm"
+    >
+      {isFullscreen ? <Minimize2 aria-hidden="true" /> : <Maximize2 aria-hidden="true" />}
+    </ActionButton>
+  )
+
   return (
     <div
       ref={shellRef}
@@ -348,29 +404,37 @@ export function LabStage() {
         ref={stageRef}
         className={cn(
           'relative w-full overflow-hidden bg-background',
-          isFullscreen ? 'min-h-0 flex-1' : 'h-[min(56vh,400px)] min-h-[290px] sm:h-[420px] lg:h-[460px] xl:h-[490px]',
+          isFullscreen
+            ? 'min-h-0 flex-1'
+            : is3d
+              ? 'h-[min(56vh,400px)] min-h-[290px] sm:h-[420px] lg:h-[460px] xl:h-[490px]'
+              : 'h-[min(68vh,430px)] min-h-[350px] sm:h-[420px] lg:h-[460px] xl:h-[490px]',
         )}
       >
-        {useFallback ? (
-          fallbackNode
-        ) : webgl === 'ok' ? (
-          <SceneBoundary onError={() => setSceneFailed(true)} fallback={fallbackNode}>
-            <LabScene
-              quality={resolvedQuality}
-              preset={preset}
-              presetNonce={presetNonce}
-              active={active}
-              labels={labels}
-              labelElsRef={labelElsRef}
-              captureRef={captureRef as MutableRefObject<(() => string | null) | null>}
-              onReady={() => setSceneReady(true)}
-            />
-          </SceneBoundary>
+        {is3d ? (
+          webgl === 'ok' ? (
+            <SceneBoundary onError={() => setSceneFailed(true)} fallback={null}>
+              <LabScene
+                quality={resolvedQuality}
+                preset={preset}
+                presetNonce={presetNonce}
+                active={active}
+                labels={labels}
+                labelElsRef={labelElsRef}
+                captureRef={captureRef as MutableRefObject<(() => string | null) | null>}
+                onReady={() => setSceneReady(true)}
+              />
+            </SceneBoundary>
+          ) : (
+            <SceneLoading />
+          )
         ) : (
-          <SceneLoading />
+          <div className="absolute inset-0">
+            <LabMap2D variant="stage" className="h-full" />
+          </div>
         )}
 
-        {webgl === 'ok' && !sceneFailed ? (
+        {is3d && webgl === 'ok' && !sceneFailed ? (
           <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
             {labels.map((label) => (
               <div
@@ -393,70 +457,85 @@ export function LabStage() {
           </div>
         ) : null}
 
-        {webgl === 'ok' && !sceneFailed && !sceneReady ? (
+        {is3d && webgl === 'ok' && !sceneFailed && !sceneReady ? (
           <div className="pointer-events-none absolute inset-0">
             <SceneLoading />
           </div>
         ) : null}
 
-        <div className="pointer-events-none absolute inset-x-2 top-2 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
-          <div className="pointer-events-auto flex items-center gap-1.5">{statusChip}</div>
-          <div className="pointer-events-auto">{topControls}</div>
+        <div className="pointer-events-none absolute inset-x-2 top-2 z-20 flex items-start justify-between gap-2 sm:inset-x-3 sm:top-3">
+          <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+            {statusChip}
+            {viewSwitch}
+          </div>
+          <div className="pointer-events-auto">{is3d ? topControls : fullscreenOnly}</div>
         </div>
 
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-background/90 via-background/50 to-transparent p-2 pt-8 sm:p-3 sm:pt-10">
-          <div className="pointer-events-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-1.5">
-            <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="زوايا الكاميرا">
-              {PRESETS.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => selectPreset(item.value)}
-                  aria-pressed={preset === item.value}
-                  className={cn(
-                    'min-h-10 shrink-0 rounded-xl border px-2.5 text-xs font-medium transition-colors sm:px-3 sm:text-[13px]',
-                    preset === item.value
-                      ? 'border-primary bg-primary text-primary-foreground shadow-sm'
-                      : 'border-border bg-background/85 text-muted-foreground backdrop-blur-sm hover:text-foreground',
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              <label htmlFor="quality-select" className="text-[11px] text-muted-foreground">
-                جودة العرض
-              </label>
-              <select
-                id="quality-select"
-                value={qualityPref}
-                onChange={(event) => changeQuality(event.target.value)}
-                className="min-h-10 rounded-xl border border-border bg-background/85 px-2 text-xs text-foreground backdrop-blur-sm"
-              >
-                {QUALITY_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
+        {is3d ? (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-background/90 via-background/50 to-transparent p-2 pt-8 sm:p-3 sm:pt-10">
+            <div className="pointer-events-auto flex flex-wrap items-end justify-between gap-x-2 gap-y-1.5">
+              <div className="flex min-w-0 flex-wrap gap-1.5" role="group" aria-label="زوايا الكاميرا">
+                {PRESETS.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => selectPreset(item.value)}
+                    aria-pressed={preset === item.value}
+                    className={cn(
+                      'min-h-10 shrink-0 rounded-xl border px-2.5 text-xs font-medium transition-colors sm:px-3 sm:text-[13px]',
+                      preset === item.value
+                        ? 'border-primary bg-primary text-primary-foreground shadow-sm'
+                        : 'border-border bg-background/85 text-muted-foreground backdrop-blur-sm hover:text-foreground',
+                    )}
+                  >
+                    {item.label}
+                  </button>
                 ))}
-              </select>
+              </div>
+              <div className="flex shrink-0 items-center gap-1.5">
+                <label htmlFor="quality-select" className="text-[11px] text-muted-foreground">
+                  جودة العرض
+                </label>
+                <select
+                  id="quality-select"
+                  value={qualityPref}
+                  onChange={(event) => changeQuality(event.target.value)}
+                  className="min-h-10 rounded-xl border border-border bg-background/85 px-2 text-xs text-foreground backdrop-blur-sm"
+                >
+                  {QUALITY_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
           </div>
-        </div>
+        ) : null}
 
-        <div className="pointer-events-none absolute bottom-16 left-1/2 hidden -translate-x-1/2 lg:block">
-          <span className="rounded-full border border-border bg-background/75 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur-sm">
-            اسحب للتدوير · عجلة الفأرة للتقريب · زر الفأرة الأيمن للتحريك
-          </span>
-        </div>
+        {is3d ? (
+          <div className="pointer-events-none absolute bottom-16 left-1/2 hidden -translate-x-1/2 lg:block">
+            <span className="rounded-full border border-border bg-background/75 px-3 py-1 text-[11px] text-muted-foreground backdrop-blur-sm">
+              اسحب للتدوير · عجلة الفأرة للتقريب · زر الفأرة الأيمن للتحريك · اسحب الأجهزة لتحريكها
+            </span>
+          </div>
+        ) : null}
 
-        <div aria-live="polite" className="pointer-events-none absolute left-1/2 top-16 z-20 -translate-x-1/2">
+        <div aria-live="polite" className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2">
           {notice ? (
             <span className="block rounded-xl border border-border bg-popover px-3 py-2 text-center text-xs text-popover-foreground shadow-lg">
               {notice}
             </span>
           ) : null}
         </div>
+
+        {force2d ? (
+          <p className="pointer-events-none absolute inset-x-3 top-14 z-10 mx-auto max-w-md rounded-xl border border-border bg-background/90 px-3 py-2 text-center text-[11px] leading-relaxed text-muted-foreground backdrop-blur-sm">
+            {sceneFailed
+              ? 'تعذّر تشغيل المشهد ثلاثي الأبعاد على هذا الجهاز، وتم التحويل إلى الخريطة التفاعلية ثنائية الأبعاد. جميع الحسابات والرسوم تعمل بشكل كامل.'
+              : 'WebGL غير متاح على هذا المتصفح، لذلك يُعرض المختبر بخريطة تفاعلية ثنائية الأبعاد. جميع الحسابات والرسوم تعمل بشكل كامل.'}
+          </p>
+        ) : null}
       </div>
     </div>
   )

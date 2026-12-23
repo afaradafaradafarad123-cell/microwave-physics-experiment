@@ -4,11 +4,13 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
+import type { Vec2 } from '@/types/experiment'
 import type { ScenePalette } from './palette'
 
 interface LaptopModelProps {
   palette: ScenePalette
-  distance: number
+  /** Laptop coordinates in the shared lab spatial system (metres). */
+  position: Vec2
   /** Current model throughput in Mbit/s, used to drive the on-screen bars. */
   throughput: number
   /** True while the test is running. */
@@ -18,7 +20,7 @@ interface LaptopModelProps {
 
 const BAR_COUNT = 3
 
-export function LaptopModel({ palette, distance, throughput, animated, hasData }: LaptopModelProps) {
+export function LaptopModel({ palette, position, throughput, animated, hasData }: LaptopModelProps) {
   const bars = useRef<(THREE.Mesh | null)[]>([])
   const screenMaterial = useRef<THREE.MeshStandardMaterial>(null)
   const powerLed = useRef<THREE.MeshStandardMaterial>(null)
@@ -47,7 +49,7 @@ export function LaptopModel({ palette, distance, throughput, animated, hasData }
   })
 
   return (
-    <group position={[distance, 0, 0]}>
+    <group position={[position.x, 0, position.z]}>
       {/* Base */}
       <RoundedBox args={[0.36, 0.018, 0.25]} radius={0.008} smoothness={3} position={[0, 0.012, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={palette.metal} roughness={0.32} metalness={0.78} />

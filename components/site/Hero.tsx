@@ -49,6 +49,13 @@ export function Hero() {
             <motion.p variants={item} className="mt-5 font-serif text-2xl font-bold text-gold-strong sm:text-3xl">
               عبدالرحمن هشام
             </motion.p>
+            <motion.p
+              variants={item}
+              dir="ltr"
+              className="mt-1 text-right font-sans text-[11px] font-medium tracking-[0.18em] text-muted-foreground sm:text-xs"
+            >
+              Abd Al-Rahman Hisham
+            </motion.p>
 
             <motion.h1 variants={item} className="text-fluid-hero mt-2 font-serif font-bold text-foreground">
               استقصاء تداخل <span className="text-primary">الواي فاي</span> ومعدل نقل البيانات

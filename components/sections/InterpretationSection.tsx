@@ -3,7 +3,7 @@
 import { Lightbulb, MapPin, Ruler, Wifi } from 'lucide-react'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { SectionHeading } from '@/components/sections/SectionHeading'
-import { POSITION_LABEL, formatNumber } from '@/lib/simulation'
+import { formatNumber } from '@/lib/simulation'
 
 const NOTES = [
   {
@@ -24,8 +24,9 @@ const NOTES = [
 ]
 
 export function InterpretationSection() {
-  const { config, metrics } = useExperiment()
+  const { config, metrics, positionLabel, isCustomLayout } = useExperiment()
   const isOn = config.microwaveOn
+  const placement = isCustomLayout ? 'في موضع مخصص' : `في موضع (${positionLabel})`
 
   return (
     <section id="interpretation" className="no-print wrap py-14 sm:py-20">
@@ -51,10 +52,10 @@ export function InterpretationSection() {
           <p className="text-sm leading-relaxed text-foreground sm:text-base">
             {isOn ? (
               <>
-                عند مسافة <span className="mono-num font-semibold">{formatNumber(config.distance, 1)} m</span> يكون خط
+                عند مسافة <span className="mono-num font-semibold">{formatNumber(metrics.distance, 2)} m</span> يكون خط
                 الأساس (الميكروويف OFF) مساويًا لـ{' '}
                 <span className="mono-num font-semibold">{formatNumber(metrics.baseline, 2)} Mbit/s</span>. مع تشغيل
-                الميكروويف {POSITION_LABEL[config.position]} يبلغ معامل التداخل التوضيحي I ≈{' '}
+                الميكروويف {placement} يبلغ معامل التداخل التوضيحي I ≈{' '}
                 <span className="mono-num font-semibold">{formatNumber(metrics.interference, 3)}</span>، فينخفض معدل
                 النقل المحاكى إلى{' '}
                 <span className="mono-num font-semibold text-primary">{formatNumber(metrics.throughput, 2)} Mbit/s</span>{' '}
@@ -68,8 +69,9 @@ export function InterpretationSection() {
                 <span className="mono-num font-semibold text-primary">
                   {formatNumber(metrics.throughput, 2)} Mbit/s
                 </span>{' '}
-                عند مسافة <span className="mono-num font-semibold">{formatNumber(config.distance, 1)} m</span>. فعّل
-                الميكروويف في لوحة التحكم لترى أثر التداخل بعينه، ثم بدّل موضعه للمقارنة.
+                عند مسافة <span className="mono-num font-semibold">{formatNumber(metrics.distance, 2)} m</span>. فعّل
+                الميكروويف في لوحة التحكم لترى أثر التداخل بعينه، ثم بدّل موضعه للمقارنة. تذكّر أن قوة الإشارة المعروضة
+                في لوحة القياس الحية قيمة تقديرية من النموذج التعليمي بوحدة dBm وليست قراءة فعلية من كرت الشبكة.
               </>
             )}
           </p>

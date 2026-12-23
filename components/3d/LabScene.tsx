@@ -1,12 +1,22 @@
 'use client'
 
-import { useEffect, useMemo, useRef, type ComponentRef, type MutableRefObject } from 'react'
-import { Canvas, useFrame, useThree } from '@react-three/fiber'
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type MutableRefObject,
+  type ReactNode,
+} from 'react'
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { OrbitControls } from '@react-three/drei'
 import * as THREE from 'three'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { useTheme } from '@/components/providers/ThemeProvider'
-import type { CameraPreset, QualityProfile, Vec2 } from '@/types/experiment'
+import { layoutDistance } from '@/lib/simulation'
+import type { CameraPreset, DeviceId, LabLayout, QualityProfile, Vec2 } from '@/types/experiment'
 import type { LabelElementMap, OverlayLabel } from './labels'
 import { getScenePalette } from './palette'
 import { LabEnvironment } from './LabEnvironment'
@@ -31,36 +41,50 @@ interface View {
   target: THREE.Vector3
 }
 
-function computeView(preset: CameraPreset, distance: number, microwave: Vec2, aspect = 1.6): View {
+const DRAG_THROTTLE_MS = 32
+
+function midpoint(layout: LabLayout): Vec2 {
+  return {
+    x: (layout.router.x + layout.laptop.x) / 2,
+    z: (layout.router.z + layout.laptop.z) / 2,
+  }
+}
+
+function computeView(preset: CameraPreset, layout: LabLayout, aspect = 1.6): View {
   // Portrait / narrow stages need extra distance so the whole apparatus stays in frame.
   const fit = Math.min(1.65, Math.max(1, 1.3 / Math.max(aspect, 0.5)))
+  const mid = midpoint(layout)
+  const span = layoutDistance(layout)
 
   switch (preset) {
     case 'router':
-      return { pos: new THREE.Vector3(0.85, 0.55, -1.15), target: new THREE.Vector3(0.02, 0.18, 0) }
+      return {
+        pos: new THREE.Vector3(layout.router.x + 0.85, 0.62, layout.router.z - 1.25),
+        target: new THREE.Vector3(layout.router.x, 0.18, layout.router.z),
+      }
     case 'laptop':
       return {
-        pos: new THREE.Vector3(distance - 0.5, 0.55, -1.0),
-        target: new THREE.Vector3(distance, 0.2, 0),
+        pos: new THREE.Vector3(layout.laptop.x - 0.5, 0.62, layout.laptop.z - 1.15),
+        target: new THREE.Vector3(layout.laptop.x, 0.2, layout.laptop.z),
       }
     case 'microwave':
       return {
-        pos: new THREE.Vector3(microwave.x + 0.8, 0.72, microwave.z - 1.4),
-        target: new THREE.Vector3(microwave.x, 0.18, microwave.z),
+        pos: new THREE.Vector3(layout.microwave.x + 0.8, 0.78, layout.microwave.z - 1.5),
+        target: new THREE.Vector3(layout.microwave.x, 0.18, layout.microwave.z),
       }
     case 'top':
       return {
-        pos: new THREE.Vector3(distance / 2, (distance * 0.62 + 5.6) * fit, 0.02),
-        target: new THREE.Vector3(distance / 2, 0, 0),
+        pos: new THREE.Vector3(mid.x, (span * 0.62 + 5.8) * fit, mid.z + 0.02),
+        target: new THREE.Vector3(mid.x, 0, mid.z),
       }
     default:
       return {
         pos: new THREE.Vector3(
-          distance / 2 + 0.15,
+          mid.x + 0.15,
           2.9 * (0.75 + 0.25 * fit),
-          -(0.855 * (distance + 2.5) * fit),
+          mid.z - 0.855 * (span + 2.5) * fit,
         ),
-        target: new THREE.Vector3(distance / 2, 0.35, 0),
+        target: new THREE.Vector3(mid.x, 0.35, mid.z),
       }
   }
 }
@@ -68,28 +92,31 @@ function computeView(preset: CameraPreset, distance: number, microwave: Vec2, as
 function CameraRig({
   preset,
   nonce,
-  distance,
-  microwave,
+  layout,
+  enabled,
 }: {
   preset: CameraPreset
   nonce: number
-  distance: number
-  microwave: Vec2
+  layout: LabLayout
+  enabled: boolean
 }) {
   const controlsRef = useRef<ComponentRef<typeof OrbitControls>>(null)
   const camera = useThree((state) => state.camera)
   const size = useThree((state) => state.size)
   const aspect = size.width / Math.max(1, size.height)
   const view = useMemo(
-    () => computeView(preset, distance, microwave, aspect),
-    [preset, distance, microwave.x, microwave.z, aspect],
+    () => computeView(preset, layout, aspect),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [preset, layout.router.x, layout.router.z, layout.laptop.x, layout.laptop.z, layout.microwave.x, layout.microwave.z, aspect],
   )
   const animating = useRef(true)
   const initialTarget = useRef(view.target.clone())
 
   useEffect(() => {
-    animating.current = true
-  }, [preset, nonce, view])
+    // While a device is being dragged (controls disabled) the camera holds still,
+    // then re-frames the new layout once the drag ends.
+    if (enabled) animating.current = true
+  }, [preset, nonce, view, enabled])
 
   useFrame((_, delta) => {
     const controls = controlsRef.current
@@ -111,6 +138,7 @@ function CameraRig({
     <OrbitControls
       ref={controlsRef}
       makeDefault
+      enabled={enabled}
       enableDamping
       dampingFactor={0.08}
       enablePan
@@ -164,6 +192,76 @@ function LabelProjector({
   return null
 }
 
+/** Projects the pointer ray onto the floor plane (y = 0). */
+function groundPoint(ray: THREE.Ray, fallback: Vec2): Vec2 {
+  const dir = ray.direction
+  if (Math.abs(dir.y) < 1e-5) return fallback
+  const t = (0 - ray.origin.y) / dir.y
+  if (!Number.isFinite(t) || t < 0) return fallback
+  return { x: ray.origin.x + dir.x * t, z: ray.origin.z + dir.z * t }
+}
+
+interface DraggableDeviceProps {
+  id: DeviceId
+  enabled: boolean
+  active: boolean
+  onStart: (id: DeviceId, event: ThreeEvent<PointerEvent>) => void
+  onMove: (id: DeviceId, event: ThreeEvent<PointerEvent>) => void
+  onEnd: (id: DeviceId, event: ThreeEvent<PointerEvent>) => void
+  children: ReactNode
+}
+
+function DraggableDevice({ id, enabled, active, onStart, onMove, onEnd, children }: DraggableDeviceProps) {
+  useEffect(() => {
+    if (!active) return
+    const previous = document.body.style.cursor
+    document.body.style.cursor = 'grabbing'
+    return () => {
+      document.body.style.cursor = previous
+    }
+  }, [active])
+
+  useEffect(() => {
+    return () => {
+      document.body.style.cursor = ''
+    }
+  }, [])
+
+  return (
+    <group
+      onPointerDown={(event) => {
+        if (!enabled) return
+        event.stopPropagation()
+        onStart(id, event)
+      }}
+      onPointerMove={(event) => {
+        if (!active) return
+        event.stopPropagation()
+        onMove(id, event)
+      }}
+      onPointerUp={(event) => {
+        if (!active) return
+        event.stopPropagation()
+        onEnd(id, event)
+      }}
+      onPointerCancel={(event) => {
+        if (!active) return
+        onEnd(id, event)
+      }}
+      onPointerOver={(event) => {
+        if (!enabled) return
+        event.stopPropagation()
+        document.body.style.cursor = 'grab'
+      }}
+      onPointerOut={() => {
+        if (!active) document.body.style.cursor = ''
+      }}
+    >
+      {children}
+    </group>
+  )
+}
+
 function SceneContents({
   quality,
   preset,
@@ -171,14 +269,92 @@ function SceneContents({
   labels,
   labelElsRef,
 }: Pick<LabSceneProps, 'quality' | 'preset' | 'presetNonce' | 'labels' | 'labelElsRef'>) {
-  const { config, metrics, status } = useExperiment()
+  const { config, metrics, status, setDevicePosition } = useExperiment()
   const { theme } = useTheme()
   const dark = theme === 'dark'
   const palette = useMemo(() => getScenePalette(dark), [dark])
   const { geometry } = metrics
-  const distance = config.distance
   const animated = status === 'running' || status === 'paused'
   const hasData = status !== 'idle'
+
+  const layout = useMemo<LabLayout>(
+    () => ({ router: geometry.router, laptop: geometry.laptop, microwave: geometry.microwave }),
+    [geometry],
+  )
+
+  const dragEnabled = status !== 'running' && status !== 'countdown'
+  const [dragging, setDragging] = useState<DeviceId | null>(null)
+  const dragRef = useRef<{
+    device: DeviceId
+    offset: Vec2
+    lastTime: number
+    pending: Vec2 | null
+  } | null>(null)
+
+  const anchorFor = useCallback(
+    (device: DeviceId): Vec2 => {
+      if (device === 'router') return geometry.router
+      if (device === 'laptop') return geometry.laptop
+      return geometry.microwave
+    },
+    [geometry],
+  )
+
+  const handleDragStart = (device: DeviceId, event: ThreeEvent<PointerEvent>) => {
+    if (!dragEnabled) return
+    const anchor = anchorFor(device)
+    const point = groundPoint(event.ray, anchor)
+    dragRef.current = {
+      device,
+      offset: { x: anchor.x - point.x, z: anchor.z - point.z },
+      lastTime: 0,
+      pending: null,
+    }
+    setDragging(device)
+    try {
+      const target = event.target as unknown as { setPointerCapture?: (pointerId: number) => void }
+      target.setPointerCapture?.(event.pointerId)
+    } catch {
+      // Pointer capture is optional for the drag interaction.
+    }
+  }
+
+  const handleDragMove = (device: DeviceId, event: ThreeEvent<PointerEvent>) => {
+    const drag = dragRef.current
+    if (!drag || drag.device !== device) return
+    const point = groundPoint(event.ray, anchorFor(device))
+    const next = { x: point.x + drag.offset.x, z: point.z + drag.offset.z }
+    drag.pending = next
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now()
+    if (now - drag.lastTime >= DRAG_THROTTLE_MS) {
+      drag.lastTime = now
+      drag.pending = null
+      setDevicePosition(device, next)
+    }
+  }
+
+  const handleDragEnd = (device: DeviceId, event: ThreeEvent<PointerEvent>) => {
+    const drag = dragRef.current
+    if (!drag || drag.device !== device) return
+    if (drag.pending) setDevicePosition(device, drag.pending)
+    dragRef.current = null
+    setDragging(null)
+    try {
+      const target = event.target as unknown as { releasePointerCapture?: (pointerId: number) => void }
+      target.releasePointerCapture?.(event.pointerId)
+    } catch {
+      // ignore
+    }
+  }
+
+  const dragHandlers = (device: DeviceId) => ({
+    id: device,
+    enabled: dragEnabled,
+    active: dragging === device,
+    onStart: handleDragStart,
+    onMove: handleDragMove,
+    onEnd: handleDragEnd,
+  })
 
   return (
     <>
@@ -188,7 +364,7 @@ function SceneContents({
       <ambientLight intensity={dark ? 0.75 : 0.9} />
       <hemisphereLight args={[palette.light, palette.floor, dark ? 0.55 : 0.65]} />
       <directionalLight
-        position={[distance / 2 - 2, 7, -5]}
+        position={[layout.laptop.x / 2 - 2, 7, layout.laptop.z - 5]}
         intensity={dark ? 1.5 : 1.7}
         color={palette.light}
         castShadow={quality === 'high'}
@@ -202,21 +378,40 @@ function SceneContents({
         shadow-camera-bottom={-9}
         shadow-bias={-0.0004}
       />
-      <pointLight position={[0, 1.2, -0.7]} color={palette.blue} intensity={dark ? 2.2 : 1.1} distance={5} decay={2} />
-      <pointLight position={[distance, 0.9, -0.7]} color={palette.gold} intensity={dark ? 1.5 : 0.8} distance={4.5} decay={2} />
-
-      <LabEnvironment palette={palette} distance={distance} />
-      <RouterModel palette={palette} quality={quality} animated={animated} />
-      <LaptopModel
-        palette={palette}
-        distance={distance}
-        throughput={metrics.throughput}
-        animated={animated}
-        hasData={hasData}
+      <pointLight
+        position={[layout.router.x, 1.2, layout.router.z - 0.7]}
+        color={palette.blue}
+        intensity={dark ? 2.2 : 1.1}
+        distance={5}
+        decay={2}
       />
-      <MicrowaveModel palette={palette} position={geometry.microwave} on={config.microwaveOn} quality={quality} />
+      <pointLight
+        position={[layout.laptop.x, 0.9, layout.laptop.z - 0.7]}
+        color={palette.gold}
+        intensity={dark ? 1.5 : 0.8}
+        distance={4.5}
+        decay={2}
+      />
 
-      <CameraRig preset={preset} nonce={presetNonce} distance={distance} microwave={geometry.microwave} />
+      <LabEnvironment palette={palette} layout={layout} />
+
+      <DraggableDevice {...dragHandlers('router')}>
+        <RouterModel palette={palette} quality={quality} animated={animated} position={layout.router} />
+      </DraggableDevice>
+      <DraggableDevice {...dragHandlers('laptop')}>
+        <LaptopModel
+          palette={palette}
+          position={layout.laptop}
+          throughput={metrics.throughput}
+          animated={animated}
+          hasData={hasData}
+        />
+      </DraggableDevice>
+      <DraggableDevice {...dragHandlers('microwave')}>
+        <MicrowaveModel palette={palette} position={layout.microwave} on={config.microwaveOn} quality={quality} />
+      </DraggableDevice>
+
+      <CameraRig preset={preset} nonce={presetNonce} layout={layout} enabled={!dragging} />
       <LabelProjector labels={labels} labelElsRef={labelElsRef} />
     </>
   )

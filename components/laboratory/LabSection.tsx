@@ -14,7 +14,7 @@ import { requestFullscreenToggle } from '@/lib/lab-events'
 import { SIMULATION_LABEL, formatNumber } from '@/lib/simulation'
 
 function GeometryPanel() {
-  const { metrics, config } = useExperiment()
+  const { metrics, isCustomLayout, positionLabel } = useExperiment()
   const { geometry } = metrics
   const rows = [
     { label: 'موضع الراوتر', value: `(${formatNumber(geometry.router.x, 1)}, ${formatNumber(geometry.router.z, 1)}) m` },
@@ -34,8 +34,9 @@ function GeometryPanel() {
         </h3>
       </div>
       <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-        الإحداثيات نفسها التي يرسمها المشهد ثلاثي الأبعاد. أصل الإحداثيات عند الراوتر، والمسافة d ={' '}
-        {formatNumber(config.distance, 1)} m.
+        الإحداثيات نفسها التي يرسمها المشهد ثلاثي الأبعاد والخريطة ثنائية الأبعاد. المسافة d ={' '}
+        {formatNumber(metrics.distance, 2)} m محسوبة من موضعي الراوتر واللابتوب الحاليين
+        {isCustomLayout ? ' (تهيئة مخصصة: موضع مخصص)' : ` · الموضع القياسي: ${positionLabel}`}.
       </p>
       <dl className="mt-3 space-y-1.5 text-xs">
         {rows.map((row) => (
@@ -47,7 +48,8 @@ function GeometryPanel() {
       </dl>
       <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-muted/60 px-2.5 py-2 text-[11px] leading-relaxed text-muted-foreground">
         <Microwave className="mt-0.5 size-3.5 shrink-0 text-accent" aria-hidden="true" />
-        موضع الفرن يغيّر المسافات الثلاث r وs وp، ومن ثم معامل التداخل I. القيم إحداثيات توضيحية للنموذج.
+        موضع الفرن يغيّر المسافات الثلاث r وs وp، ومن ثم معامل التداخل I. يمكنك سحب الأجهزة في الخريطة ثنائية
+        الأبعاد أو في المشهد ثلاثي الأبعاد، وتبقى كل الحسابات على نظام إحداثيات واحد. القيم إحداثيات توضيحية للنموذج.
       </p>
     </section>
   )

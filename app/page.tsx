@@ -7,6 +7,9 @@ import { ResearchSection } from '@/components/sections/ResearchSection'
 import { ScienceSection } from '@/components/sections/ScienceSection'
 import { LabSection } from '@/components/laboratory/LabSection'
 import { ChartsSection } from '@/components/charts/ChartsSection'
+import { ComparisonSection } from '@/components/sections/ComparisonSection'
+import { MapSection } from '@/components/sections/MapSection'
+import { AssistantSection } from '@/components/sections/AssistantSection'
 import { EvidenceSection } from '@/components/sections/EvidenceSection'
 import { ModelSection } from '@/components/sections/ModelSection'
 import { InterpretationSection } from '@/components/sections/InterpretationSection'
@@ -18,6 +21,7 @@ import { HistorySection } from '@/components/sections/HistorySection'
 import { TeacherModeSection } from '@/components/sections/TeacherModeSection'
 import { ReportSection } from '@/components/sections/ReportSection'
 import { ReferencesSection } from '@/components/sections/ReferencesSection'
+import { ResultsScreen } from '@/components/laboratory/ResultsScreen'
 
 export default function Page() {
   return (
@@ -36,6 +40,9 @@ export default function Page() {
           <ScienceSection />
           <LabSection />
           <ChartsSection />
+          <ComparisonSection />
+          <MapSection />
+          <AssistantSection />
           <EvidenceSection />
           <ModelSection />
           <InterpretationSection />
@@ -49,6 +56,7 @@ export default function Page() {
           <ReferencesSection />
         </main>
         <Footer />
+        <ResultsScreen />
       </ExperimentProvider>
     </ThemeProvider>
   )

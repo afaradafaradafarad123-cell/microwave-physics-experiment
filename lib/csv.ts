@@ -1,17 +1,31 @@
-import type { SavedScenario } from '@/types/experiment'
-import { POSITION_LABEL } from '@/lib/simulation'
+import type { RunStats, SavedScenario, ScenarioOutput } from '@/types/experiment'
+import { SIGNAL_MODEL_LABEL, SIGNAL_SOURCE_LABEL, formatNumber } from '@/lib/simulation'
+import { scenarioPositionLabel } from '@/lib/scenario'
 
-const COLUMNS = [
+const VALUE_CLASSIFICATION = 'محاكاة توضيحية — ليست قياسًا فعليًا'
+const SIGNAL_CLASSIFICATION = `${SIGNAL_MODEL_LABEL} — ${SIGNAL_SOURCE_LABEL}`
+
+const HISTORY_COLUMNS = [
   'الاسم',
   'التاريخ والوقت',
   'المسافة بين الراوتر واللابتوب (m)',
-  'حالة الميكروويف',
+  'حالة الميكروويف (ON/OFF)',
   'موضع الميكروويف',
-  'معدل النقل المحاكى (Mbit/s)',
-  'متوسط القراءات المولّدة (Mbit/s)',
+  'معدل النقل التقديري من النموذج (Mbit/s)',
+  'متوسط معدل النقل المحاكى (Mbit/s)',
+  'أول قراءة معدل نقل محاكى (Mbit/s)',
+  'آخر قراءة معدل نقل محاكى (Mbit/s)',
+  'أقل معدل نقل محاكى (Mbit/s)',
+  'أعلى معدل نقل محاكى (Mbit/s)',
   'خط الأساس عند إيقاف الميكروويف (Mbit/s)',
   'معامل التداخل التوضيحي I',
+  'قوة الإشارة التقديرية من النموذج التعليمي (dBm)',
+  'متوسط قوة الإشارة التقديرية (dBm)',
+  'أقل قوة إشارة تقديرية (dBm)',
+  'أعلى قوة إشارة تقديرية (dBm)',
   'مدة المحاكاة (s)',
+  'تصنيف معدل النقل',
+  'تصنيف قوة الإشارة',
   'ملاحظة',
 ] as const
 
@@ -21,25 +35,143 @@ function escapeCell(value: string): string {
   return needsQuotes ? `"${escaped}"` : escaped
 }
 
+function statValue(stats: RunStats, key: keyof RunStats, digits: number, fallback = ''): string {
+  const value = stats[key]
+  return typeof value === 'number' && Number.isFinite(value) ? value.toFixed(digits) : fallback
+}
+
+function formatDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString('ar-EG')
+  } catch {
+    return iso
+  }
+}
+
 export function scenarioToRow(item: SavedScenario): string[] {
   return [
     item.name,
-    new Date(item.createdAt).toLocaleString('ar-EG'),
+    formatDate(item.createdAt),
     item.distance.toFixed(1),
     item.microwaveOn ? 'ON' : 'OFF',
-    POSITION_LABEL[item.position],
+    scenarioPositionLabel(item),
     item.throughput.toFixed(2),
     item.observedThroughput.toFixed(2),
+    statValue(item.throughputStats, 'initial', 2),
+    statValue(item.throughputStats, 'final', 2),
+    statValue(item.throughputStats, 'min', 2),
+    statValue(item.throughputStats, 'max', 2),
     item.baseline.toFixed(2),
     item.interference.toFixed(3),
+    item.signalEstimate.toFixed(1),
+    statValue(item.signalStats, 'avg', 1),
+    statValue(item.signalStats, 'min', 1),
+    statValue(item.signalStats, 'max', 1),
     String(item.duration),
-    item.label,
+    VALUE_CLASSIFICATION,
+    SIGNAL_CLASSIFICATION,
+    item.legacy ? `${item.label} — تجربة قديمة بدون سلسلة زمنية محفوظة` : item.label,
   ]
 }
 
 /** UTF-8 CSV with a BOM so Arabic text opens correctly in Excel. */
 export function buildCsv(items: SavedScenario[]): string {
-  const rows = [COLUMNS.join(','), ...items.map((item) => scenarioToRow(item).map(escapeCell).join(','))]
+  const rows = [HISTORY_COLUMNS.join(','), ...items.map((item) => scenarioToRow(item).map(escapeCell).join(','))]
+  return `\uFEFF${rows.join('\r\n')}\r\n`
+}
+
+const RUN_META_HEADER = [
+  'اسم التجربة',
+  'التاريخ والوقت',
+  'المسافة بين الراوتر واللابتوب (m)',
+  'حالة الميكروويف (ON/OFF)',
+  'موضع الميكروويف',
+  'مدة المحاكاة (s)',
+  'معامل التداخل التوضيحي I',
+  'خط الأساس عند إيقاف الميكروويف (Mbit/s)',
+  'معدل النقل التقديري من النموذج (Mbit/s)',
+  'قوة الإشارة التقديرية من النموذج قبل التذبذب (dBm)',
+  'تصنيف معدل النقل',
+  'تصنيف قوة الإشارة',
+] as const
+
+const RUN_SERIES_HEADER = [
+  'الثانية (s)',
+  'معدل النقل المحاكى (Mbit/s)',
+  'البيانات المنقولة في الثانية (MBytes)',
+  'قوة الإشارة التقديرية (dBm)',
+  'التذبذب التوضيحي المطبق على تقدير الإشارة (dB)',
+  'معامل التداخل التوضيحي I',
+  'تصنيف القيمة',
+] as const
+
+/** Per-experiment export for the final results screen. */
+export function buildRunCsv(output: ScenarioOutput): string {
+  const { config, metrics, samples } = output
+  const rows: string[] = []
+
+  rows.push(RUN_META_HEADER.join(','))
+  rows.push(
+    [
+      output.name,
+      formatDate(output.createdAt),
+      formatNumber(metrics.distance, 2),
+      config.microwaveOn ? 'ON' : 'OFF',
+      scenarioPositionLabel({
+        layout: output.layout,
+        distance: metrics.distance,
+        position: config.position,
+      }),
+      String(config.duration),
+      metrics.interference.toFixed(3),
+      metrics.baseline.toFixed(2),
+      metrics.throughput.toFixed(2),
+      metrics.signal.estimateDbm.toFixed(1),
+      VALUE_CLASSIFICATION,
+      SIGNAL_CLASSIFICATION,
+    ]
+      .map(escapeCell)
+      .join(','),
+  )
+  rows.push('')
+  rows.push(RUN_SERIES_HEADER.join(','))
+
+  for (const sample of samples) {
+    rows.push(
+      [
+        String(sample.second),
+        sample.throughput.toFixed(2),
+        sample.transferMB.toFixed(3),
+        sample.rssi.toFixed(1),
+        (Number.isFinite(sample.fadingDb) ? sample.fadingDb : 0).toFixed(2),
+        metrics.interference.toFixed(3),
+        `${VALUE_CLASSIFICATION} — ${SIGNAL_CLASSIFICATION}`,
+      ]
+        .map(escapeCell)
+        .join(','),
+    )
+  }
+
+  const count = samples.length
+  if (count > 0) {
+    const avgThroughput = samples.reduce((sum, item) => sum + item.throughput, 0) / count
+    const avgSignal = samples.reduce((sum, item) => sum + item.rssi, 0) / count
+    const totalMB = samples[samples.length - 1].cumulativeMB
+    rows.push(
+      [
+        'الإجمالي / المتوسط',
+        avgThroughput.toFixed(2),
+        totalMB.toFixed(3),
+        avgSignal.toFixed(1),
+        '',
+        metrics.interference.toFixed(3),
+        `${VALUE_CLASSIFICATION} — ${SIGNAL_CLASSIFICATION}`,
+      ]
+        .map(escapeCell)
+        .join(','),
+    )
+  }
+
   return `\uFEFF${rows.join('\r\n')}\r\n`
 }
 
@@ -59,5 +191,12 @@ export function exportHistoryCsv(items: SavedScenario[]): boolean {
   if (items.length === 0) return false
   const stamp = new Date().toISOString().slice(0, 10)
   downloadTextFile(`wifi-lab-history-${stamp}.csv`, buildCsv(items), 'text/csv;charset=utf-8')
+  return true
+}
+
+export function exportRunCsv(output: ScenarioOutput): boolean {
+  if (output.samples.length === 0) return false
+  const stamp = new Date().toISOString().slice(0, 10)
+  downloadTextFile(`wifi-lab-result-${stamp}.csv`, buildRunCsv(output), 'text/csv;charset=utf-8')
   return true
 }

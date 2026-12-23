@@ -4,7 +4,7 @@ import { useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
-import type { QualityProfile } from '@/types/experiment'
+import type { QualityProfile, Vec2 } from '@/types/experiment'
 import type { ScenePalette } from './palette'
 
 interface RouterModelProps {
@@ -12,11 +12,13 @@ interface RouterModelProps {
   quality: QualityProfile
   /** True while a test is running or paused, which brightens LEDs and signal rings. */
   animated: boolean
+  /** Router coordinates in the shared lab spatial system (metres). */
+  position: Vec2
 }
 
 const LED_COUNT = 5
 
-export function RouterModel({ palette, quality, animated }: RouterModelProps) {
+export function RouterModel({ palette, quality, animated, position }: RouterModelProps) {
   const ledMaterials = useRef<(THREE.MeshStandardMaterial | null)[]>([])
   const rings = useRef<(THREE.Mesh | null)[]>([])
   const ringCount = quality === 'low' ? 1 : quality === 'balanced' ? 2 : 3
@@ -42,7 +44,7 @@ export function RouterModel({ palette, quality, animated }: RouterModelProps) {
   })
 
   return (
-    <group position={[0, 0, 0]}>
+    <group position={[position.x, 0, position.z]}>
       <RoundedBox args={[0.27, 0.05, 0.18]} radius={0.02} smoothness={3} position={[0, 0.032, 0]} castShadow receiveShadow>
         <meshStandardMaterial color={palette.body} roughness={0.42} metalness={0.4} />
       </RoundedBox>
