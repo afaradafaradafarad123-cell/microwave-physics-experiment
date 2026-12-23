@@ -4,11 +4,12 @@ import { PrintButton } from '@/components/ui/print-button'
 import { StaticCurveSvg } from '@/components/charts/StaticCurveSvg'
 import { ASSUMPTIONS, LIMITATIONS, publishedStudies, references } from '@/data/studies'
 import { CONTROLLED_VARIABLES, SAFETY_RULES, methodologySteps } from '@/data/content'
-import { POSITION_LABEL, SIMULATION_LABEL, computeMetrics, formatNumber } from '@/lib/simulation'
+import { POSITION_LABEL, SIGNAL_MODEL, SIMULATION_LABEL, computeMetrics, formatNumber } from '@/lib/simulation'
 
 const EQ_OFF = String.raw`T_{\text{off}}(d) = \max\left(8,\ \frac{72}{1 + 0.18\,(d-1)^{1.6}}\right)`
 const EQ_I = String.raw`I(r,s,p) = \min\Big(1,\ \max\big(0,\ 0.50e^{-r/2.5}+0.20e^{-s/2.5}+0.30e^{-p/1.5}\big)\Big)`
 const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1-0.72I)\big)`
+const EQ_RSSI = String.raw`\mathrm{RSSI}_{\text{est}}(d) = \mathrm{RSSI}_{\text{ref}} - 10\,n\,\log_{10}\!\left(\frac{d}{d_{\text{ref}}}\right) - L_{\text{interference}}`
 
 const SAMPLE_DISTANCES = [1, 2, 4, 6, 8, 10]
 
@@ -21,6 +22,7 @@ const SIM_ROWS = SAMPLE_DISTANCES.map((distance) => {
     on: on.throughput,
     interference: on.interference,
     reduction: on.degradationPct,
+    signal: on.signal.estimateDbm,
   }
 })
 
@@ -67,6 +69,9 @@ export function ReportSection() {
             <div className="mx-auto mt-6 inline-flex flex-col items-center rounded-2xl border border-gold/50 bg-gold/[0.08] px-6 py-4">
               <span className="text-[11px] text-muted-foreground">إعداد الطالب</span>
               <span className="mt-1 font-serif text-2xl font-bold text-gold-strong sm:text-3xl">عبدالرحمن هشام</span>
+              <span dir="ltr" className="mt-0.5 font-sans text-[11px] font-medium tracking-[0.16em] text-muted-foreground">
+                Abd Al-Rahman Hisham
+              </span>
               <span className="mt-1 text-[11px] text-muted-foreground">الصف الثاني الثانوي — البكالوريا المصرية</span>
             </div>
             <p className="mt-3 text-[11px] text-muted-foreground">ديسمبر 2026</p>
@@ -144,6 +149,20 @@ export function ReportSection() {
               جميع المعاملات (72، 0.18، 0.50، 0.20، 0.30، 0.72، 2.5، 1.5) افتراضات تعليمية توضيحية وليست ثوابت تجريبية،
               ولا يمثل النموذج قانونًا فيزيائيًا عامًا.
             </p>
+            <p className="mt-4">
+              أُضيف نموذج منفصل ومستقل لتقدير قوة إشارة الواي فاي بوحدة dBm، لا يعتمد على معدل النقل Mbit/s ولا يستخرج
+              قيمه منه:
+            </p>
+            <div className="mt-2 rounded-xl border border-border bg-muted/40 p-3">
+              <MathFormula latex={EQ_RSSI} description="تقدير قوة الإشارة" />
+            </div>
+            <p className="mt-2 text-xs sm:text-[13px]">
+              القيم الافتراضية التعليمية: RSSI_ref = {SIGNAL_MODEL.referenceDbm} dBm عند d_ref ={' '}
+              {SIGNAL_MODEL.referenceDistance} m، وأس فقد المسار n = {SIGNAL_MODEL.pathLossExponent}، وخسارة تداخل
+              قصوى {SIGNAL_MODEL.interferenceLossDb} dB × I عندما يكون الميكروويف ON. تُضاف إلى التقدير قراءة تذبذب
+              انتشار توضيحية محدودة (±{SIGNAL_MODEL.fadingMaxDb} dB) عند العرض الحي. هذه القيم تقديرية من النموذج
+              التعليمي وليست قراءة فعلية من كرت الشبكة ولا معايرة لمجال كهرومغناطيسي.
+            </p>
 
             <ReportHeading number={5}>افتراضات المحاكاة</ReportHeading>
             <ul className="list-disc space-y-1.5 pr-5 marker:text-gold-strong">
@@ -178,8 +197,8 @@ export function ReportSection() {
             <div className="mt-4 overflow-x-auto print-break-avoid">
               <table className="w-full min-w-[480px] border-collapse text-xs sm:text-sm">
                 <caption className="mb-2 text-right text-[11px] font-medium text-muted-foreground sm:text-xs">
-                  جدول 1: قيم محاكاة توضيحية عند موضع الميكروويف «{POSITION_LABEL['beside-router']}» —{' '}
-                  {SIMULATION_LABEL}
+                  جدول 1: قيم محاكاة توضيحية عند موضع الميكروويف «{POSITION_LABEL['beside-router']}» — قيم dBm تقديرية
+                  من النموذج التعليمي وليست قراءات فعلية — {SIMULATION_LABEL}
                 </caption>
                 <thead>
                   <tr className="bg-muted/60 text-[11px] text-muted-foreground sm:text-xs">
@@ -188,6 +207,9 @@ export function ReportSection() {
                     <th scope="col" className="px-3 py-2 text-right font-medium">ON (Mbit/s)</th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">معامل I</th>
                     <th scope="col" className="px-3 py-2 text-right font-medium">الانخفاض (%)</th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      قوة الإشارة التقديرية عند ON (dBm)
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -198,6 +220,7 @@ export function ReportSection() {
                       <td className="mono-num px-3 py-1.5">{formatNumber(row.on, 2)}</td>
                       <td className="mono-num px-3 py-1.5">{formatNumber(row.interference, 3)}</td>
                       <td className="mono-num px-3 py-1.5">{formatNumber(row.reduction, 1)}%</td>
+                      <td className="mono-num px-3 py-1.5">{formatNumber(row.signal, 1)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -259,6 +282,9 @@ export function ReportSection() {
 
           <footer className="mt-8 flex flex-col items-center gap-1 border-t border-border pt-5 text-center">
             <span className="font-serif text-lg font-bold text-gold-strong">عبدالرحمن هشام</span>
+            <span dir="ltr" className="font-sans text-[11px] font-medium tracking-[0.16em] text-muted-foreground">
+              Abd Al-Rahman Hisham
+            </span>
             <span className="text-[11px] text-muted-foreground">
               مشروع بحث الفيزياء — الصف الثاني الثانوي، البكالوريا المصرية
             </span>

@@ -5,8 +5,12 @@ const FOOTER_LINKS = [
   { href: '#research', label: 'سؤال البحث' },
   { href: '#lab', label: 'المختبر التفاعلي' },
   { href: '#charts', label: 'الرسوم البيانية' },
+  { href: '#compare', label: 'مقارنة A / B' },
+  { href: '#map', label: 'الخريطة التفاعلية' },
+  { href: '#assistant', label: 'المساعد العلمي' },
   { href: '#evidence', label: 'الأدلة المنشورة' },
   { href: '#model', label: 'النموذج الرياضي' },
+  { href: '#history', label: 'سجل التجارب' },
   { href: '#teacher', label: 'وضع المعلم' },
   { href: '#report', label: 'التقرير البحثي' },
 ]
@@ -33,6 +37,9 @@ export function Footer() {
           <div>
             <p className="eyebrow !text-gold">مشروع بحث الفيزياء</p>
             <p className="mt-2 font-serif text-2xl font-bold text-gold sm:text-3xl">عبدالرحمن هشام</p>
+            <p dir="ltr" className="mt-0.5 text-left font-sans text-xs font-medium tracking-wide text-footer-muted">
+              Abd Al-Rahman Hisham
+            </p>
             <p className="mt-1 text-xs text-footer-muted">
               الصف الثاني الثانوي — البكالوريا المصرية · مادة الفيزياء
             </p>

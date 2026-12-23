@@ -38,6 +38,13 @@ export function ResearchSection() {
         lead="يبدأ البحث من سؤال واضح قابل للقياس، ثم يفصل بين ما نتحكم فيه وما نراقبه وما نغيّره عمدًا."
       />
 
+      <p className="mt-4 inline-flex flex-wrap items-center gap-2 rounded-full border border-gold/40 bg-gold/[0.07] px-3.5 py-1.5 text-[11px] font-medium text-gold-strong sm:text-xs">
+        <span>إعداد الطالب: عبدالرحمن هشام</span>
+        <span dir="ltr" className="font-sans tracking-wide text-muted-foreground">
+          Abd Al-Rahman Hisham
+        </span>
+      </p>
+
       <figure className="sci-grid panel mt-8 overflow-hidden">
         <div className="bg-card/70 p-5 sm:p-8 lg:p-10">
           <figcaption className="eyebrow">سؤال البحث</figcaption>

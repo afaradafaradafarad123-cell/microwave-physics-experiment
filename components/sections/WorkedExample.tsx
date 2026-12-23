@@ -2,11 +2,12 @@
 
 import { Calculator } from 'lucide-react'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
-import { POSITION_LABEL, formatNumber } from '@/lib/simulation'
+import { formatNumber } from '@/lib/simulation'
 
 export function WorkedExample() {
-  const { config, metrics } = useExperiment()
+  const { config, metrics, positionLabel, isCustomLayout } = useExperiment()
   const { geometry } = metrics
+  const signal = metrics.signal
 
   const termR = 0.5 * Math.exp(-geometry.r / 2.5)
   const termS = 0.2 * Math.exp(-geometry.s / 2.5)
@@ -15,9 +16,9 @@ export function WorkedExample() {
 
   const rows = [
     {
-      label: 'المسافة d',
-      formula: 'd',
-      value: `${formatNumber(config.distance, 1)} m`,
+      label: 'المسافة d (من إحداثيات الأجهزة)',
+      formula: 'd = |laptop − router|',
+      value: `${formatNumber(metrics.distance, 2)} m`,
     },
     {
       label: 'خط الأساس T_off(d)',
@@ -64,6 +65,21 @@ export function WorkedExample() {
       formula: config.microwaveOn ? 'max(1, T_off·(1 − 0.72·I))' : 'T_off(d)',
       value: `${formatNumber(metrics.throughput, 2)} Mbit/s`,
     },
+    {
+      label: 'خسارة المسار في نموذج الإشارة المستقل',
+      formula: '10 · n · log10(d / d_ref)',
+      value: `${formatNumber(signal.pathLossDb, 2)} dB`,
+    },
+    {
+      label: 'خسارة التداخل في نموذج الإشارة',
+      formula: config.microwaveOn ? '6 · I (dB)' : '0 (الميكروويف OFF)',
+      value: `${formatNumber(signal.interferenceLossDb, 2)} dB`,
+    },
+    {
+      label: 'قوة الإشارة التقديرية (قبل تذبذب الانتشار)',
+      formula: 'RSSI_ref − خسارة المسار − خسارة التداخل',
+      value: `${formatNumber(signal.estimateDbm, 2)} dBm`,
+    },
   ]
 
   return (
@@ -76,7 +92,7 @@ export function WorkedExample() {
           </h3>
         </div>
         <span className="rounded-full border border-border bg-muted px-2.5 py-1 text-[11px] text-muted-foreground">
-          يتحدّث تلقائيًا مع المختبر · {config.microwaveOn ? 'ON' : 'OFF'} — {POSITION_LABEL[config.position]}
+          يتحدّث تلقائيًا مع المختبر · {config.microwaveOn ? 'ON' : 'OFF'} — {isCustomLayout ? 'موضع مخصص' : positionLabel}
         </span>
       </div>
       <p className="mt-1.5 text-sm text-muted-foreground">

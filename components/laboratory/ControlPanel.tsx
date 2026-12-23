@@ -34,6 +34,8 @@ export function ControlPanel() {
     start,
     pause,
     reset,
+    isCustomLayout,
+    resetLayout,
   } = useExperiment()
 
   const isActive = status === 'running' || status === 'paused'
@@ -159,12 +161,29 @@ export function ControlPanel() {
         </div>
 
         <div className="border-t border-border pt-5">
-          <div className="text-sm font-medium text-foreground" id="microwave-position-label">
-            موضع الميكروويف
+          <div className="flex items-center justify-between gap-2">
+            <div className="text-sm font-medium text-foreground" id="microwave-position-label">
+              موضع الميكروويف
+            </div>
+            {isCustomLayout ? (
+              <button
+                type="button"
+                onClick={resetLayout}
+                className="min-h-8 rounded-lg border border-gold/50 bg-gold/10 px-2.5 text-[11px] font-medium text-gold-strong transition-colors hover:bg-gold/20"
+              >
+                استعادة التهيئة القياسية
+              </button>
+            ) : null}
           </div>
+          {isCustomLayout ? (
+            <p className="mt-1.5 rounded-lg bg-gold/10 px-2.5 py-1.5 text-[11px] leading-relaxed text-gold-strong">
+              الأجهزة في موضع مخصص (تم سحبها في الخريطة أو المشهد). اختيار موضع قياسي أدناه يعيد ترتيب الأجهزة،
+              والمسافات الحالية محسوبة من الإحداثيات الفعلية.
+            </p>
+          ) : null}
           <div role="radiogroup" aria-labelledby="microwave-position-label" className="mt-2.5 grid gap-2">
             {POSITION_OPTIONS.map((option) => {
-              const active = config.position === option.value
+              const active = !isCustomLayout && config.position === option.value
               return (
                 <button
                   key={option.value}

@@ -1,20 +1,16 @@
 'use client'
 
-import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { ChartCard } from './ChartCard'
 import { ChartTooltip } from './ChartTooltip'
-import { POSITION_LABEL, computeMetrics, formatNumber } from '@/lib/simulation'
+import { formatNumber } from '@/lib/simulation'
 
 export function ComparisonChart() {
-  const { config } = useExperiment()
-  const onMetrics = useMemo(
-    () => computeMetrics({ distance: config.distance, microwaveOn: true, position: config.position }),
-    [config.distance, config.position],
-  )
-  const baseline = onMetrics.baseline
-  const onValue = onMetrics.throughput
+  const { metrics, positionLabel, isCustomLayout } = useExperiment()
+  const baseline = metrics.baseline
+  // ON value uses the same live geometry as the model (identical to metrics when ON).
+  const onValue = Math.max(1, baseline * (1 - 0.72 * metrics.interference))
   const reduction = baseline > 0 ? ((baseline - onValue) / baseline) * 100 : 0
 
   const data = [
@@ -25,7 +21,7 @@ export function ComparisonChart() {
   return (
     <ChartCard
       title="مقارنة ON / OFF عند المسافة المحددة"
-      description={`قارن معدل النقل المحاكى عند ${formatNumber(config.distance, 1)} m بين إيقاف الميكروويف وتشغيله في موضعه الحالي: ${POSITION_LABEL[config.position]}.`}
+      description={`قارن معدل النقل المحاكى عند ${formatNumber(metrics.distance, 2)} m بين إيقاف الميكروويف وتشغيله في موضعه الحالي: ${isCustomLayout ? 'موضع مخصص' : positionLabel}.`}
       footnote="المحور الرأسي: معدل النقل (Mbit/s). المقياس موحد ليسمح بالمقارنة المباشرة بين العمودين."
     >
       <div className="grid grid-cols-2 gap-2 text-xs" aria-hidden="true">

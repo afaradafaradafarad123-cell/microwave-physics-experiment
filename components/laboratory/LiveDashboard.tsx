@@ -1,8 +1,10 @@
 'use client'
 
-import { AlertTriangle } from 'lucide-react'
+import { AlertTriangle, ClipboardList } from 'lucide-react'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { InfoTip } from '@/components/ui/info-tip'
+import { ActionButton } from '@/components/ui/action-button'
+import { LiveMonitors } from './LiveMonitors'
 import { cn } from '@/lib/utils'
 import { POSITION_LABEL, WIFI_FREQUENCY_GHZ, formatNumber } from '@/lib/simulation'
 import type { ExperimentStatus } from '@/types/experiment'
@@ -65,7 +67,8 @@ function MetricCard({ label, tip, tipLabel, value, unit, hint, className, accent
 }
 
 export function LiveDashboard() {
-  const { config, metrics, status, elapsed, progress, samples, observedMean } = useExperiment()
+  const { config, metrics, status, elapsed, progress, samples, observedMean, positionLabel, openResults, isCustomLayout } =
+    useExperiment()
 
   const delta = metrics.throughput - metrics.baseline
   const interferencePct = Math.round(metrics.interference * 100)
@@ -80,14 +83,24 @@ export function LiveDashboard() {
           </h3>
           <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
             <AlertTriangle className="size-3.5 text-gold" aria-hidden="true" />
-            محاكاة توضيحية — ليست قياسات حقيقية.
+            محاكاة توضيحية — ليست قياسات حقيقية. قوة الإشارة قيمة تقديرية من النموذج التعليمي.
           </p>
         </div>
-        <span className="mono-num inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-[11px] text-muted-foreground">
-          <span className={cn('size-1.5 rounded-full', STATUS_DOT[status])} aria-hidden="true" />
-          {statusLabel} · {WIFI_FREQUENCY_GHZ.toFixed(1)} GHz
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mono-num inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1 text-[11px] text-muted-foreground">
+            <span className={cn('size-1.5 rounded-full', STATUS_DOT[status])} aria-hidden="true" />
+            {statusLabel} · {WIFI_FREQUENCY_GHZ.toFixed(1)} GHz
+          </span>
+          {status === 'done' ? (
+            <ActionButton variant="gold" size="sm" onClick={openResults}>
+              <ClipboardList aria-hidden="true" />
+              عرض النتائج النهائية
+            </ActionButton>
+          ) : null}
+        </div>
       </div>
+
+      <LiveMonitors />
 
       <div className="mt-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <MetricCard
@@ -150,16 +163,16 @@ export function LiveDashboard() {
 
         <MetricCard
           label="المسافة (المتغير المستقل)"
-          value={formatNumber(config.distance, 1)}
+          value={formatNumber(metrics.distance, 2)}
           unit="m"
-          hint="راوتر ← لابتوب"
-          tip="المسافة الأفقية بالمتر بين الراوتر واللابتوب. هي المتغير المستقل في البحث."
+          hint="راوتر ← لابتوب (من إحداثيات الأجهزة)"
+          tip="المسافة بالمتر بين الراوتر واللابتوب، محسوبة من الإحداثيات الحقيقية للأجهزة في الخريطة والمشهد ثلاثي الأبعاد. هي المتغير المستقل في البحث."
         />
 
         <MetricCard
           label="حالة الميكروويف"
           value={config.microwaveOn ? 'ON' : 'OFF'}
-          hint={POSITION_LABEL[config.position]}
+          hint={isCustomLayout ? 'موضع مخصص' : positionLabel || POSITION_LABEL[config.position]}
           tip="المتغير المقارن الرئيسي: تشغيل الفرن أو إيقافه أثناء القياس. الموضع يحدد المسافات r و s و p."
         />
 

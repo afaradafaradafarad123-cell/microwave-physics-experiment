@@ -11,6 +11,9 @@ const NAV_LINKS = [
   { href: '#science', label: 'الأساس العلمي' },
   { href: '#lab', label: 'المختبر' },
   { href: '#charts', label: 'الرسوم' },
+  { href: '#compare', label: 'المقارنة' },
+  { href: '#map', label: 'الخريطة' },
+  { href: '#assistant', label: 'المساعد' },
   { href: '#evidence', label: 'الأدلة' },
   { href: '#model', label: 'النموذج' },
   { href: '#method', label: 'المنهجية' },
@@ -48,12 +51,15 @@ export function Header() {
           </span>
         </a>
 
-        <nav className="hidden items-center gap-0.5 lg:flex" aria-label="التنقل بين أقسام الموقع">
+        <nav
+          className="no-scrollbar hidden min-w-0 flex-1 items-center gap-0.5 overflow-x-auto lg:flex xl:justify-center"
+          aria-label="التنقل بين أقسام الموقع"
+        >
           {NAV_LINKS.map((link) => (
             <a
               key={link.href}
               href={link.href}
-              className="rounded-lg px-2.5 py-2 text-[13px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              className="shrink-0 rounded-lg px-2 py-2 text-[12.5px] font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-muted hover:text-foreground xl:px-2.5 xl:text-[13px]"
             >
               {link.label}
             </a>
