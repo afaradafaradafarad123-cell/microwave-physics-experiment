@@ -8,10 +8,14 @@ export function MethodologySection() {
       <SectionHeading
         eyebrow="المنهجية"
         title="كيف تُجرى التجربة الحقيقية بأمان؟"
+        highlights={['التجربة الحقيقية']}
         lead="خطوات مقترحة لتنفيذ التجربة فعليًا باستخدام iperf3 الحقيقية وفرن ميكروويف منزلي بالاستخدام الطبيعي فقط."
       />
 
-      <div className="mt-6 flex items-start gap-3 rounded-xl border border-primary/35 bg-primary/[0.06] p-4 text-sm leading-relaxed text-foreground sm:p-5">
+      <div
+        data-reveal="up"
+        className="mt-6 flex items-start gap-3 rounded-xl border border-primary/35 bg-primary/[0.06] p-4 text-sm leading-relaxed text-foreground sm:p-5"
+      >
         <Sparkles className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden="true" />
         <p>
           <span className="font-semibold">تمييز مهم:</span> ما يجري في المختبر أعلى الصفحة هو محاكاة تعليمية، أما الخطوات
@@ -20,9 +24,13 @@ export function MethodologySection() {
       </div>
 
       <div className="mt-6 grid gap-4 lg:grid-cols-[1.5fr_1fr] [&>*]:min-w-0">
-        <ol className="grid gap-3 sm:grid-cols-2">
+        <ol className="grid gap-3 sm:grid-cols-2" data-active-list data-reveal="group">
           {methodologySteps.map((step) => (
-            <li key={step.order} className="panel flex flex-col p-4">
+            <li
+              key={step.order}
+              data-reveal-item
+              className="panel flex flex-col p-4 transition-[border-color,box-shadow,background-color] duration-300 data-[active=true]:border-primary/50 data-[active=true]:bg-card data-[active=true]:shadow-[0_22px_46px_-32px_var(--primary)]"
+            >
               <div className="flex items-center gap-2.5">
                 <span className="mono-num flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-sm font-bold text-primary">
                   {step.order}
@@ -39,7 +47,7 @@ export function MethodologySection() {
         </ol>
 
         <div className="space-y-4">
-          <aside className="panel border-destructive/40 p-5" aria-labelledby="safety-title">
+          <aside data-reveal="up" className="panel border-destructive/40 p-5" aria-labelledby="safety-title">
             <div className="flex items-center gap-2.5">
               <ShieldCheck className="size-5 text-destructive" aria-hidden="true" />
               <h3 id="safety-title" className="font-serif text-lg font-bold text-foreground">
@@ -60,7 +68,7 @@ export function MethodologySection() {
             </p>
           </aside>
 
-          <aside className="panel p-5" aria-labelledby="real-vs-sim-title">
+          <aside data-reveal="up" className="panel p-5" aria-labelledby="real-vs-sim-title">
             <div className="flex items-center gap-2.5">
               <ClipboardList className="size-5 text-gold-strong" aria-hidden="true" />
               <h3 id="real-vs-sim-title" className="font-serif text-lg font-bold text-foreground">

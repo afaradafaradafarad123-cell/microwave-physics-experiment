@@ -397,6 +397,57 @@
   animation: wave-drift 3.2s linear infinite;
 }
 
+/* ---------- Scroll storytelling ---------- */
+.scroll-text [data-hl] {
+  color: var(--gold-strong);
+  font-weight: 600;
+}
+
+@keyframes scroll-dot {
+  0% {
+    transform: translateY(-2px);
+    opacity: 0;
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(14px);
+    opacity: 0;
+  }
+}
+
+.animate-scroll-dot {
+  animation: scroll-dot 1.8s ease-in-out infinite;
+}
+
+@keyframes wave-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-3px);
+  }
+}
+
+.animate-wave-float {
+  animation: wave-float 3.6s ease-in-out infinite;
+}
+
+@media print {
+  [data-reveal],
+  [data-reveal] [data-word],
+  [data-reveal-item],
+  [data-reveal-para],
+  [data-hero],
+  [data-hero-panel] {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
+  }
+}
+
 @keyframes sweep {
   0% {
     transform: translateX(0);

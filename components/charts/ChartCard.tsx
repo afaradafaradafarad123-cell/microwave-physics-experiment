@@ -11,7 +11,7 @@ interface ChartCardProps {
 
 export function ChartCard({ title, description, children, footnote, className }: ChartCardProps) {
   return (
-    <figure className={cn('panel flex min-w-0 flex-col p-4 sm:p-5', className)}>
+    <figure data-reveal="up" className={cn('panel flex min-w-0 flex-col p-4 sm:p-5', className)}>
       <figcaption className="sr-only">
         {title}. {description}
       </figcaption>

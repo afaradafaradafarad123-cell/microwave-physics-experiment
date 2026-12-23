@@ -4,11 +4,13 @@ import { Bookmark } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { ChartCard } from './ChartCard'
+import { ChartSkeleton, useChartMount } from './useChartMount'
 import { ChartTooltip } from './ChartTooltip'
 import { SIMULATION_LABEL, formatNumber } from '@/lib/simulation'
 
 export function HistoryChart() {
   const { history } = useExperiment()
+  const { ref: chartRef, ready, animate } = useChartMount(850, history.length > 0)
   const items = history.slice(0, 8).reverse()
   const data = items.map((item) => ({
     id: item.id,
@@ -46,6 +48,7 @@ export function HistoryChart() {
             <span className="mono-num ms-auto">{history.length} محفوظ</span>
           </div>
           <div
+            ref={chartRef}
             dir="ltr"
             className="h-[210px] w-full sm:h-[225px]"
             role="img"
@@ -53,6 +56,9 @@ export function HistoryChart() {
               .map((item) => `${item.name} ${formatNumber(item.throughput, 1)} Mbit/s`)
               .join('، ')}`}
           >
+            {!ready ? (
+              <ChartSkeleton />
+            ) : (
             <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 460, height: 230 }}>
               <BarChart data={data} margin={{ top: 12, right: 10, left: -14, bottom: 6 }} barCategoryGap="22%">
                 <CartesianGrid stroke="var(--border)" strokeDasharray="3 4" vertical={false} />
@@ -76,13 +82,20 @@ export function HistoryChart() {
                   content={<ChartTooltip unit="Mbit/s" />}
                   cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
                 />
-                <Bar dataKey="throughput" name="معدل النقل" radius={[7, 7, 0, 0]} isAnimationActive={false}>
+                <Bar
+                  dataKey="throughput"
+                  name="معدل النقل"
+                  radius={[7, 7, 0, 0]}
+                  isAnimationActive={animate}
+                  animationDuration={850}
+                >
                   {data.map((item) => (
                     <Cell key={item.id} fill={item.microwaveOn ? 'var(--chart-2)' : 'var(--chart-1)'} />
                   ))}
                 </Bar>
               </BarChart>
             </ResponsiveContainer>
+            )}
           </div>
           <p className="mt-1 text-[11px] text-gold-strong">{SIMULATION_LABEL}</p>
         </>

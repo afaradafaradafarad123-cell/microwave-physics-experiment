@@ -13,11 +13,13 @@ import {
 } from 'recharts'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { ChartCard } from './ChartCard'
+import { ChartSkeleton, useChartMount } from './useChartMount'
 import { ChartTooltip } from './ChartTooltip'
 import { POSITION_LABEL, computeMetrics, curveData, formatNumber } from '@/lib/simulation'
 
 export function ThroughputChart() {
   const { config, metrics } = useExperiment()
+  const { ref: chartRef, ready, animate } = useChartMount(1100)
   const data = useMemo(() => curveData(config.position), [config.position])
   const onAtDistance = useMemo(
     () => computeMetrics({ distance: config.distance, microwaveOn: true, position: config.position }).throughput,
@@ -46,7 +48,10 @@ export function ThroughputChart() {
         </span>
       </div>
 
-      <div dir="ltr" className="h-[240px] w-full sm:h-[260px]" aria-hidden="true">
+      <div ref={chartRef} dir="ltr" className="h-[240px] w-full sm:h-[260px]" aria-hidden="true">
+        {!ready ? (
+          <ChartSkeleton />
+        ) : (
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 460, height: 230 }}>
           <LineChart data={data} margin={{ top: 8, right: 10, left: -14, bottom: 4 }}>
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 4" vertical={false} />
@@ -81,7 +86,8 @@ export function ThroughputChart() {
               strokeWidth={2.6}
               dot={false}
               activeDot={{ r: 4 }}
-              isAnimationActive={false}
+              isAnimationActive={animate}
+              animationDuration={1000}
             />
             <Line
               type="monotone"
@@ -92,7 +98,9 @@ export function ThroughputChart() {
               strokeDasharray="7 4"
               dot={false}
               activeDot={{ r: 4 }}
-              isAnimationActive={false}
+              isAnimationActive={animate}
+              animationBegin={160}
+              animationDuration={1000}
             />
             <ReferenceDot
               x={config.distance}
@@ -112,6 +120,7 @@ export function ThroughputChart() {
             />
           </LineChart>
         </ResponsiveContainer>
+        )}
       </div>
 
       <div className="sr-only">

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { FlaskConical, Info } from 'lucide-react'
 import { SectionHeading } from './SectionHeading'
 import { ActionButton } from '@/components/ui/action-button'
+import { ScrollText } from '@/components/motion/ScrollText'
 import { cn } from '@/lib/utils'
 import { POSITION_LABEL, computeMetrics, formatNumber } from '@/lib/simulation'
 import type { ExperimentConfig } from '@/types/experiment'
@@ -179,15 +180,21 @@ export function HypothesisSection() {
         <SectionHeading
           eyebrow="اختبار الفرضية"
           title="هل تتفق المحاكاة مع الفرضية؟"
+          highlights={['الفرضية']}
           lead="اختر سيناريوهين توضيحيين وقارن مخرجاتهما. الأداة توضح ما إذا كان الاتجاه متسقًا مع الفرضية، وتذكّرك دائمًا بأن المحاكاة ليست إثباتًا علميًا."
         />
 
         <figure className="panel mt-8 overflow-hidden">
           <div className="sci-grid-fine bg-card/70 p-5 sm:p-7">
-            <figcaption className="eyebrow">الفرضية المقترحة</figcaption>
+            <figcaption className="eyebrow" data-reveal="up">
+              الفرضية المقترحة
+            </figcaption>
             <blockquote className="mt-3 font-serif text-xl leading-relaxed font-bold text-foreground sm:text-2xl">
-              «قد يؤدي تقليل المسافة بين الراوتر واللابتوب إلى زيادة معدل نقل البيانات، بينما قد يقلل تداخل الميكروويف من
-              معدل النقل في ظروف معينة.»
+              <ScrollText
+                as="p"
+                text="«قد يؤدي تقليل المسافة بين الراوتر واللابتوب إلى زيادة معدل نقل البيانات، بينما قد يقلل تداخل الميكروويف من معدل النقل في ظروف معينة.»"
+                highlights={['تقليل المسافة', 'تداخل الميكروويف']}
+              />
             </blockquote>
           </div>
         </figure>
@@ -243,7 +250,10 @@ export function HypothesisSection() {
             </div>
           </div>
 
-          <p className="mt-4 flex items-start gap-2 rounded-xl border border-gold/45 bg-gold/10 p-3.5 text-xs leading-relaxed text-foreground sm:text-sm">
+          <p
+            data-reveal="up"
+            className="mt-4 flex items-start gap-2 rounded-xl border border-gold/45 bg-gold/10 p-3.5 text-xs leading-relaxed text-foreground sm:text-sm"
+          >
             <Info className="mt-0.5 size-4 shrink-0 text-gold-strong" aria-hidden="true" />
             <span>
               <span className="font-semibold">تنبيه منهجي:</span> نتيجة «تتفق مع الفرضية» تعني فقط أن اتجاه الأرقام في
