@@ -269,7 +269,7 @@ function SceneContents({
   labels,
   labelElsRef,
 }: Pick<LabSceneProps, 'quality' | 'preset' | 'presetNonce' | 'labels' | 'labelElsRef'>) {
-  const { config, metrics, status, setDevicePosition } = useExperiment()
+  const { config, metrics, status, samples, setDevicePosition, setDuration, start, pause } = useExperiment()
   const { theme } = useTheme()
   const dark = theme === 'dark'
   const palette = useMemo(() => getScenePalette(dark), [dark])
@@ -405,6 +405,17 @@ function SceneContents({
           throughput={metrics.throughput}
           animated={animated}
           hasData={hasData}
+          status={status}
+          samples={samples}
+          duration={config.duration}
+          onScreenActivate={() => {
+            if (status === 'running') pause()
+            else if (status === 'paused') start()
+            else if (status === 'idle' || status === 'done') {
+              if (config.duration !== 10) setDuration(10)
+              start()
+            }
+          }}
         />
       </DraggableDevice>
       <DraggableDevice {...dragHandlers('microwave')}>

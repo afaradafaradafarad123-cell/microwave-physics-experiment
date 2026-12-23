@@ -23,6 +23,7 @@ import { ReportSection } from '@/components/sections/ReportSection'
 import { ReferencesSection } from '@/components/sections/ReferencesSection'
 import { ResultsScreen } from '@/components/laboratory/ResultsScreen'
 import { ScrollFX } from '@/components/motion/ScrollFX'
+import { CinematicIntro } from '@/components/site/CinematicIntro'
 
 export default function Page() {
   return (
@@ -34,6 +35,7 @@ export default function Page() {
         >
           تخطَّ إلى المحتوى الرئيسي
         </a>
+        <CinematicIntro />
         <Header />
         <main id="main">
           <Hero />

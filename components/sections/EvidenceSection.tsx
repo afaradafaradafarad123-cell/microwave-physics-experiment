@@ -8,14 +8,16 @@ const COMPARISON_ROWS = [
     name: 'الدراسة A — Mahanti وآخرون',
     context: '6 أجهزة 2.4 GHz في بيئة قياس',
     metric: 'Mbit/s',
-    finding: 'أفران الميكروويف من أشد المصادر؛ المعدل قد يصل إلى الصفر قرب الفرن؛ نحو 25% انخفاض عند 25 m في سياق التجربة',
+    finding:
+      'أفران الميكروويف من أشد المصادر؛ المعدل قد يصل إلى الصفر قرب الفرن؛ نحو 25% انخفاض عند 25 m؛ الصوت نحو 75% انخفاض عند القرب؛ الفيديو نحو 10% فقط عند المسافات الأبعد',
   },
   {
     id: 'study-b',
     name: 'الدراسة B — Wi-Fi Planet',
     context: 'Cisco Aironet 350، 100 mW، فرن GoldStar 1200 W، 2450 MHz، القناة 9',
     metric: 'packets per second (pps)',
-    finding: 'OFF: 667 · ON: 90 عند 1 ft، 178 عند 8 ft، 260 عند 20 ft',
+    finding:
+      'OFF: 667 · ON: 90 عند 1 ft (انخفاض أكثر من 85%)، 178 عند 8 ft، 260 عند 20 ft · مسح القنوات 1–11: 660، 658، 655، 651، 643، 574، 434، 258، 178، 191، 210 (الأسوأ 8–11)',
   },
   {
     id: 'study-c',
@@ -151,6 +153,24 @@ export function EvidenceSection() {
           ملاحظة منهجية: نتائج الدراسة B بوحدة packets per second ولا تُحوَّل إلى Mbit/s دون معلومات إضافية عن حجم الحزم.
           ولا تُدمج قيم الدراسة C (Mb/s) مع أرقام هذه المحاكاة.
         </p>
+        <div className="border-t border-border px-5 py-4">
+          <h4 className="text-sm font-semibold text-foreground">
+            مسح قنوات الدراسة B أثناء تشغيل الميكروويف (packets per second)
+          </h4>
+          <div dir="ltr" className="mt-3 flex items-end gap-1.5" role="img" aria-label="رسم أعمدة لمسح القنوات من 1 إلى 11، الأسوأ على القنوات 8 إلى 11">
+            {[660, 658, 655, 651, 643, 574, 434, 258, 178, 191, 210].map((pps, index) => (
+              <div key={index} className="flex flex-1 flex-col items-center gap-1">
+                <span className="mono-num text-[10px] text-muted-foreground">{pps}</span>
+                <div
+                  className={`w-full rounded-t ${index >= 7 ? 'bg-red-500/80' : 'bg-electric/70'}`}
+                  style={{ height: `${Math.max(8, (pps / 660) * 110)}px` }}
+                />
+                <span className="mono-num text-[10px] text-muted-foreground">ch{index + 1}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-2 text-[11px] text-muted-foreground">القنوات 8–11 هي الأكثر تضررًا كما نُشر في الدراسة B.</p>
+        </div>
       </article>
 
       <div className="mt-4 grid gap-4 md:grid-cols-2">

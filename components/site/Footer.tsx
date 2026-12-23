@@ -1,4 +1,5 @@
 import { ExternalLink } from 'lucide-react'
+import { LOGO_DATA_URI } from '@/lib/logo'
 import { SIMULATION_LABEL } from '@/lib/simulation'
 
 const FOOTER_LINKS = [
@@ -35,6 +36,13 @@ export function Footer() {
       <div className="wrap py-12 sm:py-14">
         <div className="grid gap-9 md:grid-cols-[1.35fr_0.9fr_1.1fr]">
           <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={LOGO_DATA_URI}
+              alt="شعار Abd Al-Rahman Hisham"
+              className="mb-4 w-44 rounded-2xl shadow-lg"
+              loading="lazy"
+            />
             <p className="eyebrow !text-gold">مشروع بحث الفيزياء</p>
             <p className="mt-2 font-serif text-2xl font-bold text-gold sm:text-3xl">عبدالرحمن هشام</p>
             <p dir="ltr" className="mt-0.5 text-left font-sans text-xs font-medium tracking-wide text-footer-muted">
