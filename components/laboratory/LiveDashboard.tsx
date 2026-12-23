@@ -6,7 +6,7 @@ import { InfoTip } from '@/components/ui/info-tip'
 import { ActionButton } from '@/components/ui/action-button'
 import { LiveMonitors } from './LiveMonitors'
 import { cn } from '@/lib/utils'
-import { POSITION_LABEL, WIFI_FREQUENCY_GHZ, formatNumber } from '@/lib/simulation'
+import { CALIBRATION_NOTE, POSITION_LABEL, SIGNAL_STATUS, WIFI_FREQUENCY_GHZ, formatNumber, signalStatus } from '@/lib/simulation'
 import type { ExperimentStatus } from '@/types/experiment'
 
 const STATUS_LABEL: Record<ExperimentStatus, string> = {
@@ -71,6 +71,9 @@ export function LiveDashboard() {
     useExperiment()
 
   const delta = metrics.throughput - metrics.baseline
+  const statusKey = signalStatus(metrics.throughput, metrics.baseline)
+  const signalState = SIGNAL_STATUS[statusKey]
+  const statusColor = statusKey === 'strong' ? 'text-emerald-500' : statusKey === 'medium' ? 'text-gold' : statusKey === 'weak' ? 'text-orange-500' : 'text-red-500'
   const interferencePct = Math.round(metrics.interference * 100)
   const statusLabel = status === 'done' ? `مكتملة (${elapsed}/${config.duration} s)` : `${STATUS_LABEL[status]}`
 
@@ -98,6 +101,18 @@ export function LiveDashboard() {
             </ActionButton>
           ) : null}
         </div>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-primary/35 bg-primary/[0.06] p-4" role="status" aria-label={`حالة الإشارة: ${signalState.label}`}>
+        <span className="text-sm font-medium text-muted-foreground">حالة الإشارة</span>
+        <span className={`text-3xl font-bold ${statusColor}`}>{signalState.label}</span>
+        <span className="flex items-end gap-1" aria-hidden="true">
+          {[1, 2, 3, 4].map((bar) => (
+            <span key={bar} className={`w-2 rounded-sm ${bar <= signalState.bars ? 'bg-current ' + statusColor : 'bg-muted'}`} style={{ height: 6 + bar * 5 }} />
+          ))}
+        </span>
+        <span className="mono-num text-sm text-muted-foreground">{formatNumber(metrics.throughput, 1)} Mbit/s{config.microwaveOn ? ` · انخفاض ${formatNumber(metrics.degradationPct, 0)}%` : ''}</span>
+        <p className="w-full text-[11px] leading-snug text-muted-foreground">{CALIBRATION_NOTE}</p>
       </div>
 
       <LiveMonitors />

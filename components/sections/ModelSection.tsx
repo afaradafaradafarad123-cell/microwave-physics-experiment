@@ -6,7 +6,7 @@ import { ASSUMPTIONS } from '@/data/studies'
 
 const EQ_BASELINE = String.raw`T_{\text{off}}(d) = \max\left(8,\ \frac{72}{1 + 0.18\,(d-1)^{1.6}}\right)`
 const EQ_INTERFERENCE = String.raw`I(r,s,p) = \min\Big(1,\ \max\big(0,\ 0.50\,e^{-r/2.5} + 0.20\,e^{-s/2.5} + 0.30\,e^{-p/1.5}\big)\Big)`
-const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1 - 0.72\,I)\big)`
+const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1 - 0.98\,I)\big)`
 
 const VARIABLES = [
   { symbol: 'd', name: 'المسافة بين الراوتر واللابتوب', unit: 'm', note: 'المتغير المستقل، 1 ≤ d ≤ 10.' },
@@ -65,7 +65,7 @@ export function ModelSection() {
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-gold-strong" aria-hidden="true" />
           <p>
             <span className="font-semibold">تنبيه علمي جوهري:</span> هذه المعادلات نموذج تعليمي توضيحي صُمم لإظهار اتجاه
-            العلاقة. المعاملات (72، 0.18، 0.50، 0.20، 0.30، 0.72، 2.5، 1.5) ليست ثوابت تجريبية مُثبتة، والنموذج ليس
+            العلاقة. المعاملات (72، 0.18، 0.85، 0.35، 0.98، 1.6، 0.9) ليست ثوابت تجريبية مُثبتة، والنموذج ليس
             قانونًا فيزيائيًا عامًا ولا يتنبأ بسلوك كل فرن ميكروويف. التداخل الحقيقي يعتمد على تدريع الفرن وتسريب الباب
             وخصائص الراوتر واتجاه الهوائيات والقناة والبيئة.
           </p>
@@ -92,7 +92,7 @@ export function ModelSection() {
               title="معدل النقل عند تشغيل الميكروويف"
               latex={EQ_ON}
               description="التداخل يخفض خط الأساس بنسبة تصل افتراضيًا إلى 72% عندما يكون I = 1، مع حد أدنى قدره 1 Mbit/s. تُستخدم هذه القيمة فقط عندما تكون حالة الفرن ON."
-              ariaLabel="معادلة معدل النقل عند التشغيل: تي أون تساوي القيمة الكبرى من 1 و تي أوف مضروبة في واحد ناقص 0.72 آي"
+              ariaLabel="معادلة معدل النقل عند التشغيل: تي أون تساوي القيمة الكبرى من 1 و تي أوف مضروبة في واحد ناقص 0.98 آي"
             />
           </div>
 

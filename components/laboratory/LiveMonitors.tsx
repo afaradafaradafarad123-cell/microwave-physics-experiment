@@ -225,7 +225,7 @@ export function LiveMonitors() {
 
         <p className="mono-num mt-3 overflow-x-auto rounded-lg border border-border bg-background/60 px-2.5 py-1.5 text-[10.5px] whitespace-nowrap text-muted-foreground">
           {`T_off = ${formatNumber(metrics.baseline, 2)} Mbit/s · I = ${formatNumber(metrics.interference, 3)} · T_on = ${formatNumber(
-            Math.max(1, metrics.baseline * (1 - 0.72 * metrics.interference)),
+            Math.max(1, metrics.baseline * (1 - 0.98 * metrics.interference)),
             2,
           )} Mbit/s · الحالة الحالية = ${config.microwaveOn ? 'T_on' : 'T_off'}`}
         </p>

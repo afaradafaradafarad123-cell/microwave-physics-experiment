@@ -192,18 +192,42 @@ export function baselineThroughput(distance: number): number {
   return Math.max(8, 72 / (1 + 0.18 * Math.pow(d - 1, 1.6)))
 }
 
-/** I = clamp(0.50·e^(−r/2.5) + 0.20·e^(−s/2.5) + 0.30·e^(−p/1.5), 0, 1). */
+/**
+ * Directionally calibrated to published research (illustrative, NOT measured):
+ * Mahanti et al. (2010): zero data throughput at close distance, still ~25%
+ * degradation at 25 m. Wi-Fi Planet: >85% drop with the oven ~0.3 m away,
+ * ~75% at ~2.4 m. Manohar (2010): 54 → 24 Mb/s with the oven on (~56% drop).
+ * So severity is dominated by the nearest device distance and by proximity
+ * to the signal path, and decays gradually — never switching off abruptly.
+ * I = clamp(0.85·e^(−min(r,s)/1.6) + 0.35·e^(−p/0.9), 0, 1).
+ */
+export const CALIBRATION_NOTE =
+  'الأرقام معايرة اتجاهيًا على أبحاث منشورة (Mahanti: صفر عند القرب و25% عند 25م؛ Wi-Fi Planet: أكثر من 85% انخفاضًا عند القرب؛ Manohar: 54←24) — محاكاة توضيحية وليست قياسات حقيقية.'
 export function interferenceFactor(geometry: Pick<LabGeometry, 'r' | 's' | 'p'>): number {
-  const raw =
-    0.5 * Math.exp(-geometry.r / 2.5) +
-    0.2 * Math.exp(-geometry.s / 2.5) +
-    0.3 * Math.exp(-geometry.p / 1.5)
+  const nearest = Math.min(geometry.r, geometry.s)
+  const raw = 0.85 * Math.exp(-nearest / 1.6) + 0.35 * Math.exp(-geometry.p / 0.9)
   return Math.min(1, Math.max(0, raw))
 }
 
-/** T_on = max(1, T_off · (1 − 0.72 · I)) — Mbit/s. */
+/** T_on = max(0.1, T_off · (1 − 0.98 · I)) — Mbit/s; near-zero when very close, as published. */
 export function microwaveThroughput(baseline: number, interference: number): number {
-  return Math.max(1, baseline * (1 - 0.72 * interference))
+  return Math.max(0.1, baseline * (1 - 0.98 * interference))
+}
+
+export type SignalStatusKey = 'strong' | 'medium' | 'weak' | 'near-zero'
+export const SIGNAL_STATUS: Record<SignalStatusKey, { label: string; bars: number }> = {
+  strong: { label: 'قوية', bars: 4 },
+  medium: { label: 'متوسطة', bars: 3 },
+  weak: { label: 'ضعيفة', bars: 2 },
+  'near-zero': { label: 'شبه منعدمة', bars: 1 },
+}
+/** Status from simulated throughput + drop vs baseline (illustrative). */
+export function signalStatus(throughput: number, baseline: number): SignalStatusKey {
+  const dropPct = baseline > 0 ? ((baseline - throughput) / baseline) * 100 : 0
+  if (throughput < 5 || dropPct >= 75) return 'near-zero'
+  if (throughput < 18) return 'weak'
+  if (throughput < 40) return 'medium'
+  return 'strong'
 }
 
 /* ------------------------------------------------------------------ */
@@ -348,7 +372,7 @@ export function interferenceFieldAt(layout: LabLayout, x: number, z: number, mic
   const r = Math.hypot(x - microwave.x, z - microwave.z)
   const s = Math.hypot(microwave.x - router.x, microwave.z - router.z)
   const p = pointToSegment(microwave.x, microwave.z, router, { x, z })
-  const raw = 0.5 * Math.exp(-r / 2.5) + 0.2 * Math.exp(-s / 2.5) + 0.3 * Math.exp(-p / 1.5)
+  const raw = 0.85 * Math.exp(-Math.min(r, s) / 1.6) + 0.35 * Math.exp(-p / 0.9)
   return Math.min(1, Math.max(0, raw))
 }
 

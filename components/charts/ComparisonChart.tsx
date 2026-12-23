@@ -12,7 +12,7 @@ export function ComparisonChart() {
   const { ref: chartRef, ready, animate } = useChartMount(900)
   const baseline = metrics.baseline
   // ON value uses the same live geometry as the model (identical to metrics when ON).
-  const onValue = Math.max(1, baseline * (1 - 0.72 * metrics.interference))
+  const onValue = Math.max(1, baseline * (1 - 0.98 * metrics.interference))
   const reduction = baseline > 0 ? ((baseline - onValue) / baseline) * 100 : 0
 
   const data = [

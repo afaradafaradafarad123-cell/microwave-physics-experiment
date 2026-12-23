@@ -96,13 +96,13 @@ export function buildScientificAnalysis(input: AnalysisInput): ScientificAnalysi
 
   const hypotheticalOn = config.microwaveOn
     ? metrics.throughput
-    : Math.max(1, metrics.baseline * (1 - 0.72 * metrics.interference))
+    : Math.max(1, metrics.baseline * (1 - 0.98 * metrics.interference))
 
   blocks.push({
     id: 'microwave',
     title: 'كيف أثّرت حالة الميكروويف؟',
     body: config.microwaveOn
-      ? `الميكروويف يعمل (ON) في ${posLabel}. تبلغ المسافات الهندسية r = ${formatNumber(metrics.geometry.r, 2)} m و s = ${formatNumber(metrics.geometry.s, 2)} m و p = ${formatNumber(metrics.geometry.p, 2)} m، ومنها يأتي معامل التداخل التوضيحي I = ${formatNumber(metrics.interference, 3)}. يُدخل هذا المعامل خسارة تقديرية مقدارها ${formatNumber(metrics.signal.interferenceLossDb, 2)} dB في نموذج قوة الإشارة، ويضرب معدل النقل في المعامل (1 − 0.72·I).`
+      ? `الميكروويف يعمل (ON) في ${posLabel}. تبلغ المسافات الهندسية r = ${formatNumber(metrics.geometry.r, 2)} m و s = ${formatNumber(metrics.geometry.s, 2)} m و p = ${formatNumber(metrics.geometry.p, 2)} m، ومنها يأتي معامل التداخل التوضيحي I = ${formatNumber(metrics.interference, 3)}. يُدخل هذا المعامل خسارة تقديرية مقدارها ${formatNumber(metrics.signal.interferenceLossDb, 2)} dB في نموذج قوة الإشارة، ويضرب معدل النقل في المعامل (1 − 0.98·I).`
       : `الميكروويف متوقف (OFF)، لذا فإن خسارة التداخل في النموذج تساوي 0 dB ومعامل I لا يدخل في معدل النقل الفعلي. لو كان الميكروويف يعمل في الموضع الحالي (${posLabel}) لكان التقدير عند نفس المسافة ${formatNumber(hypotheticalOn, 2)} Mbit/s ومعامل التداخل ${formatNumber(metrics.interference, 3)} — وهذه قيمة افتراضية للاستكشاف فقط ولا تُستخدم كنتيجة محفوظة.`,
   })
 
@@ -128,7 +128,7 @@ export function buildScientificAnalysis(input: AnalysisInput): ScientificAnalysi
   }
 
   const limitations = [
-    'جميع القيم ناتجة عن نموذج رياضي تعليمي بمعاملات افتراضية (72، 0.18، 0.50، 0.20، 0.30، 0.72، n = 3، وخسارة تداخل قصوى 6 dB) وليست ثوابت تجريبية.',
+    'جميع القيم ناتجة عن نموذج رياضي تعليمي بمعاملات افتراضية (72، 0.18، 0.85، 0.35، 0.98، n = 3، وخسارة تداخل قصوى 6 dB) وليست ثوابت تجريبية.',
     'قوة الإشارة التقديرية (dBm) لا تُقاس من كرت الشبكة، ولا تُشتق من معدل النقل Mbit/s؛ النموذجان منفصلان ومستقلان.',
     'المحاكاة لا تنمذج الجدران ولا الانعكاسات الحقيقية ولا التداخل من شبكات مجاورة ولا خصائص الفرن الفعلية.',
     'الأدلة المنشورة تصف اتجاهات عامة، ولا يجوز نقل أرقامها (مثل 25% عند 25 m أو packets per second) إلى هذه التجربة.',

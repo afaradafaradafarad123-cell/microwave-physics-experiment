@@ -8,7 +8,7 @@ import { POSITION_LABEL, SIGNAL_MODEL, SIMULATION_LABEL, computeMetrics, formatN
 
 const EQ_OFF = String.raw`T_{\text{off}}(d) = \max\left(8,\ \frac{72}{1 + 0.18\,(d-1)^{1.6}}\right)`
 const EQ_I = String.raw`I(r,s,p) = \min\Big(1,\ \max\big(0,\ 0.50e^{-r/2.5}+0.20e^{-s/2.5}+0.30e^{-p/1.5}\big)\Big)`
-const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1-0.72I)\big)`
+const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1-0.98I)\big)`
 const EQ_RSSI = String.raw`\mathrm{RSSI}_{\text{est}}(d) = \mathrm{RSSI}_{\text{ref}} - 10\,n\,\log_{10}\!\left(\frac{d}{d_{\text{ref}}}\right) - L_{\text{interference}}`
 
 const SAMPLE_DISTANCES = [1, 2, 4, 6, 8, 10]
@@ -146,7 +146,7 @@ export function ReportSection() {
               T_off و T_on: معدل النقل بوحدة Mbit/s.
             </p>
             <p className="mt-2 rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-xs font-medium text-foreground sm:text-[13px]">
-              جميع المعاملات (72، 0.18، 0.50، 0.20، 0.30، 0.72، 2.5، 1.5) افتراضات تعليمية توضيحية وليست ثوابت تجريبية،
+              جميع المعاملات (72، 0.18، 0.85، 0.35، 0.98، 1.6، 0.9) افتراضات تعليمية توضيحية وليست ثوابت تجريبية،
               ولا يمثل النموذج قانونًا فيزيائيًا عامًا.
             </p>
             <p className="mt-4">

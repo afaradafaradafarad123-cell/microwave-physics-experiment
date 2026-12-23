@@ -62,7 +62,7 @@ export function WorkedExample() {
     },
     {
       label: 'معدل النقل المستخدم في المحاكاة',
-      formula: config.microwaveOn ? 'max(1, T_off·(1 − 0.72·I))' : 'T_off(d)',
+      formula: config.microwaveOn ? 'max(1, T_off·(1 − 0.98·I))' : 'T_off(d)',
       value: `${formatNumber(metrics.throughput, 2)} Mbit/s`,
     },
     {

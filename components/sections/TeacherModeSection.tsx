@@ -16,7 +16,7 @@ import { CONTROLLED_VARIABLES, OBJECTIVES, SAFETY_RULES, methodologySteps } from
 
 const EQ_OFF = String.raw`T_{\text{off}}(d) = \max\left(8,\ \frac{72}{1 + 0.18\,(d-1)^{1.6}}\right)`
 const EQ_I = String.raw`I(r,s,p) = \min\Big(1,\ \max\big(0,\ 0.50e^{-r/2.5}+0.20e^{-s/2.5}+0.30e^{-p/1.5}\big)\Big)`
-const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1-0.72I)\big)`
+const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1-0.98I)\big)`
 
 function Block({
   icon: Icon,
