@@ -32,7 +32,7 @@ function EquationPanel({
   ariaLabel: string
 }) {
   return (
-    <div className="rounded-xl border border-border bg-background/40 p-4 sm:p-5">
+    <div data-reveal-item className="rounded-xl border border-border bg-background/40 p-4 sm:p-5">
       <div className="flex items-center gap-2">
         <span className="mono-num flex size-6 items-center justify-center rounded-md bg-primary/10 text-[11px] font-bold text-primary">
           {index}
@@ -54,10 +54,14 @@ export function ModelSection() {
         <SectionHeading
           eyebrow="النموذج الرياضي"
           title="معادلات واضحة ومكشوفة"
+          highlights={['واضحة ومكشوفة']}
           lead="النموذج المستخدم في المحاكاة مكتوب بالكامل هنا كي يستطيع القارئ إعادة الحساب بنفسه. الحساب الداخلي يتم بدقة كاملة، والتقريب يحدث فقط عند العرض."
         />
 
-        <aside className="mt-6 flex items-start gap-3 rounded-xl border border-gold/50 bg-gold/10 p-4 text-sm leading-relaxed text-foreground sm:p-5">
+        <aside
+          data-reveal="up"
+          className="mt-6 flex items-start gap-3 rounded-xl border border-gold/50 bg-gold/10 p-4 text-sm leading-relaxed text-foreground sm:p-5"
+        >
           <TriangleAlert className="mt-0.5 size-5 shrink-0 text-gold-strong" aria-hidden="true" />
           <p>
             <span className="font-semibold">تنبيه علمي جوهري:</span> هذه المعادلات نموذج تعليمي توضيحي صُمم لإظهار اتجاه
@@ -68,7 +72,7 @@ export function ModelSection() {
         </aside>
 
         <div className="mt-6 grid gap-4 lg:grid-cols-[1.35fr_1fr] [&>*]:min-w-0">
-          <div className="min-w-0 space-y-4">
+          <div className="min-w-0 space-y-4" data-reveal="group">
             <EquationPanel
               index="1"
               title="خط الأساس عند إيقاف الميكروويف"
@@ -92,7 +96,7 @@ export function ModelSection() {
             />
           </div>
 
-          <div className="panel p-4 sm:p-5">
+          <div data-reveal="up" className="panel p-4 sm:p-5">
             <div className="flex items-center gap-2">
               <Sigma className="size-5 text-electric" aria-hidden="true" />
               <h3 className="font-serif text-lg font-bold text-foreground">تعريف المتغيرات</h3>

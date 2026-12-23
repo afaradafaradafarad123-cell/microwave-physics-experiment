@@ -22,6 +22,7 @@ import { TeacherModeSection } from '@/components/sections/TeacherModeSection'
 import { ReportSection } from '@/components/sections/ReportSection'
 import { ReferencesSection } from '@/components/sections/ReferencesSection'
 import { ResultsScreen } from '@/components/laboratory/ResultsScreen'
+import { ScrollFX } from '@/components/motion/ScrollFX'
 
 export default function Page() {
   return (
@@ -56,6 +57,7 @@ export default function Page() {
           <ReferencesSection />
         </main>
         <Footer />
+        <ScrollFX />
         <ResultsScreen />
       </ExperimentProvider>
     </ThemeProvider>

@@ -31,6 +31,7 @@ import {
 } from '@/lib/simulation'
 import type { RunStats, SavedScenario } from '@/types/experiment'
 import { cn } from '@/lib/utils'
+import { gsap, useGSAP } from '@/lib/gsap'
 
 function formatDateTime(iso: string | null): string {
   if (!iso) return '—'
@@ -91,6 +92,8 @@ export function ResultsScreen() {
 
   const panelRef = useRef<HTMLDivElement>(null)
   const analysisRef = useRef<HTMLElement>(null)
+  const throughputValueRef = useRef<HTMLSpanElement>(null)
+  const signalValueRef = useRef<HTMLSpanElement>(null)
   const lastRunRef = useRef<number | null>(null)
   const savedIdRef = useRef<string | null>(null)
   const defaultName = `تجربة #${runNumber} — ${formatNumber(metrics.distance, 1)} m — ${config.microwaveOn ? 'ON' : 'OFF'}`
@@ -130,6 +133,64 @@ export function ResultsScreen() {
       window.removeEventListener('keydown', onKeyDown)
     }
   }, [resultsOpen, closeResults])
+
+  // One entrance sequence per completed run: sections rise, timeline bars grow and
+  // the two headline numbers count up to their actual recorded averages.
+  useGSAP(
+    () => {
+      if (!resultsOpen) return
+      const panel = panelRef.current
+      if (!panel) return
+
+      const mm = gsap.matchMedia()
+      mm.add('(prefers-reduced-motion: no-preference)', () => {
+        const sections = gsap.utils.toArray<HTMLElement>('[data-results-section]', panel)
+        const bars = gsap.utils.toArray<HTMLElement>('[data-result-bar]', panel)
+        const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.06 })
+
+        tl.from(panel, { opacity: 0, y: 18, duration: 0.35, clearProps: 'opacity,transform' })
+        if (sections.length) {
+          tl.from(
+            sections,
+            { opacity: 0, y: 16, duration: 0.5, stagger: 0.07, clearProps: 'opacity,transform' },
+            '-=0.1',
+          )
+        }
+        if (bars.length) {
+          tl.from(
+            bars,
+            { scaleY: 0, transformOrigin: 'bottom center', duration: 0.4, stagger: 0.025, ease: 'power2.out' },
+            0.4,
+          )
+        }
+
+        const counters = [
+          { el: throughputValueRef.current, target: throughputStats.avg ?? metrics.throughput },
+          { el: signalValueRef.current, target: signalStats.avg ?? signalEstimate },
+        ]
+        counters.forEach(({ el, target }, index) => {
+          if (!el || !Number.isFinite(target)) return
+          const state = { value: 0 }
+          tl.to(
+            state,
+            {
+              value: target,
+              duration: 0.95,
+              ease: 'power2.out',
+              onUpdate: () => {
+                el.textContent = formatNumber(state.value, 1)
+              },
+              onComplete: () => {
+                el.textContent = formatNumber(target, 1)
+              },
+            },
+            0.22 + index * 0.1,
+          )
+        })
+      })
+    },
+    { scope: panelRef, dependencies: [resultsOpen, runNumber], revertOnUpdate: true },
+  )
 
   const output = useMemo(() => {
     if (!resultsOpen) return null
@@ -213,7 +274,7 @@ export function ResultsScreen() {
         tabIndex={-1}
         className="mx-auto my-2 w-full max-w-5xl rounded-2xl border border-border bg-card p-4 text-card-foreground shadow-2xl outline-none sm:my-6 sm:p-7"
       >
-        <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
+        <header data-results-section className="flex flex-wrap items-start justify-between gap-3 border-b border-border pb-4">
           <div className="min-w-0">
             <p className="eyebrow">النتائج النهائية · التجربة رقم {runNumber}</p>
             <h2 id="results-title" className="mt-1 font-serif text-2xl font-bold text-foreground sm:text-3xl">
@@ -242,7 +303,7 @@ export function ResultsScreen() {
         </p>
 
         {/* A. Experiment information */}
-        <section className="mt-5" aria-labelledby="results-info-title">
+        <section data-results-section className="mt-5" aria-labelledby="results-info-title">
           <h3 id="results-info-title" className="font-serif text-lg font-bold text-foreground">
             معلومات التجربة
           </h3>
@@ -272,7 +333,7 @@ export function ResultsScreen() {
         </section>
 
         {/* B. Main results */}
-        <section className="mt-5 grid gap-3 sm:grid-cols-2" aria-label="النتيجتان الرئيسيتان">
+        <section data-results-section className="mt-5 grid gap-3 sm:grid-cols-2" aria-label="النتيجتان الرئيسيتان">
           <article className="rounded-2xl border border-primary/35 bg-primary/[0.06] p-4">
             <div className="flex items-center justify-between gap-2">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-foreground">
@@ -284,7 +345,9 @@ export function ResultsScreen() {
               </span>
             </div>
             <p className="mt-2 flex items-baseline gap-1.5">
-              <span className="mono-num text-fluid-metric font-bold text-primary">{formatNumber(avgThroughput, 1)}</span>
+              <span ref={throughputValueRef} className="mono-num text-fluid-metric font-bold text-primary">
+                {formatNumber(avgThroughput, 1)}
+              </span>
               <span className="mono-num text-base font-semibold text-muted-foreground">Mbit/s</span>
             </p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
@@ -304,7 +367,9 @@ export function ResultsScreen() {
               </span>
             </div>
             <p className="mt-2 flex items-baseline gap-1.5">
-              <span className="mono-num text-fluid-metric font-bold text-foreground">{formatNumber(avgSignal, 1)}</span>
+              <span ref={signalValueRef} className="mono-num text-fluid-metric font-bold text-foreground">
+                {formatNumber(avgSignal, 1)}
+              </span>
               <span className="mono-num text-base font-semibold text-muted-foreground">dBm</span>
             </p>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
@@ -314,7 +379,7 @@ export function ResultsScreen() {
         </section>
 
         {/* C. Additional statistics */}
-        <section className="mt-5" aria-labelledby="results-stats-title">
+        <section data-results-section className="mt-5" aria-labelledby="results-stats-title">
           <h3 id="results-stats-title" className="font-serif text-lg font-bold text-foreground">
             إحصاءات إضافية
           </h3>
@@ -363,7 +428,7 @@ export function ResultsScreen() {
         </section>
 
         {/* D. Visualizations */}
-        <section className="mt-5" aria-labelledby="results-viz-title">
+        <section data-results-section className="mt-5" aria-labelledby="results-viz-title">
           <h3 id="results-viz-title" className="font-serif text-lg font-bold text-foreground">
             الرسوم والتحليل
           </h3>
@@ -380,6 +445,7 @@ export function ResultsScreen() {
                   height={170}
                   ariaLabel={`منحنى معدل النقل المحاكى خلال التجربة: المتوسط ${formatNumber(avgThroughput, 2)} Mbit/s`}
                   emptyNote="لا توجد قراءات محفوظة لهذه التجربة."
+                  animateIn
                 />
               </div>
             </div>
@@ -394,6 +460,7 @@ export function ResultsScreen() {
                   height={170}
                   ariaLabel={`منحنى قوة الإشارة التقديرية خلال التجربة: المتوسط ${formatNumber(avgSignal, 1)} dBm`}
                   emptyNote="لا توجد قراءات محفوظة لهذه التجربة."
+                  animateIn
                 />
               </div>
             </div>
@@ -413,6 +480,7 @@ export function ResultsScreen() {
                     return (
                       <span
                         key={sample.second}
+                        data-result-bar
                         title={`الثانية ${sample.second}: ${formatNumber(sample.throughput, 2)} Mbit/s · ${formatNumber(sample.rssi, 1)} dBm`}
                         className="flex-1 rounded-t-sm bg-primary/65"
                         style={{ height: `${height}%` }}
@@ -496,7 +564,7 @@ export function ResultsScreen() {
         </section>
 
         {/* E. Actions */}
-        <section className="mt-5 border-t border-border pt-4" aria-labelledby="results-actions-title">
+        <section data-results-section className="mt-5 border-t border-border pt-4" aria-labelledby="results-actions-title">
           <h3 id="results-actions-title" className="font-serif text-lg font-bold text-foreground">
             الإجراءات
           </h3>

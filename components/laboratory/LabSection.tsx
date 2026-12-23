@@ -10,6 +10,7 @@ import { ControlPanel } from './ControlPanel'
 import { LiveDashboard } from './LiveDashboard'
 import { IperfTerminal } from './IperfTerminal'
 import { GuidedMode } from './GuidedMode'
+import { LabStoryIntro } from './LabStoryIntro'
 import { requestFullscreenToggle } from '@/lib/lab-events'
 import { SIMULATION_LABEL, formatNumber } from '@/lib/simulation'
 
@@ -98,6 +99,7 @@ export function LabSection() {
         <SectionHeading
           eyebrow="المختبر التفاعلي"
           title="مختبر فيزياء ثلاثي الأبعاد"
+          highlights={['ثلاثي الأبعاد']}
           lead="حرّك المسافة، بدّل حالة الميكروويف وموضعه، ثم شغّل اختبارًا توضيحيًا يشبه iperf3. كل ما تراه هنا محسوب من النموذج الرياضي الشفاف المذكور لاحقًا."
         />
         <div className="flex flex-wrap items-center gap-2">
@@ -116,10 +118,20 @@ export function LabSection() {
         </div>
       </div>
 
-      <div className="mt-8 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20.5rem] xl:items-start">
-        <div className="min-w-0 space-y-4">
+      <div className="mt-8 grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem] xl:items-start">
+        <div className="order-2 min-w-0 space-y-4 xl:order-none xl:self-stretch">
           {guided ? <GuidedMode onExit={() => setGuided(false)} /> : null}
-          <LabStage />
+          <div className="min-w-0 xl:sticky xl:top-20 xl:z-10">
+            <LabStage />
+          </div>
+        </div>
+        <div className="order-1 min-w-0 xl:order-none">
+          <LabStoryIntro />
+        </div>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-[minmax(0,1fr)_20.5rem] xl:items-start">
+        <div className="min-w-0 space-y-4">
           <LiveDashboard />
           <IperfTerminal />
         </div>

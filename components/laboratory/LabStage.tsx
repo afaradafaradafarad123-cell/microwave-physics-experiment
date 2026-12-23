@@ -17,7 +17,7 @@ import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { ActionButton } from '@/components/ui/action-button'
 import { LabMap2D } from './LabMap2D'
 import type { LabelElementMap, LabelTone, OverlayLabel } from '@/components/3d/labels'
-import { LAB_FULLSCREEN_EVENT } from '@/lib/lab-events'
+import { LAB_FULLSCREEN_EVENT, LAB_PRESET_EVENT, type LabPresetDetail } from '@/lib/lab-events'
 import { QUALITY_STORAGE_KEY, loadPreference, savePreference } from '@/lib/storage'
 import { formatNumber } from '@/lib/simulation'
 import { cn } from '@/lib/utils'
@@ -246,6 +246,19 @@ export function LabStage() {
     setPreset(next)
     setPresetNonce((value) => value + 1)
   }
+
+  // The scroll story above the lab requests camera presets as it advances.
+  // Manual camera buttons keep working at any time; the tour never locks input.
+  useEffect(() => {
+    const onPreset = (event: Event) => {
+      const next = (event as CustomEvent<LabPresetDetail>).detail?.preset
+      if (!next || webgl === 'missing' || sceneFailed) return
+      setPreset(next)
+      setPresetNonce((value) => value + 1)
+    }
+    window.addEventListener(LAB_PRESET_EVENT, onPreset)
+    return () => window.removeEventListener(LAB_PRESET_EVENT, onPreset)
+  }, [webgl, sceneFailed])
 
   const resetCamera = () => setPresetNonce((value) => value + 1)
 

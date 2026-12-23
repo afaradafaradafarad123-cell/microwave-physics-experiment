@@ -36,7 +36,7 @@ export function InterpretationSection() {
         lead="ربط النموذج بالمفاهيم الفيزيائية وبالأدلة المنشورة، مع قراءة فورية للسيناريو الحالي في المختبر."
       />
 
-      <article className="panel mt-8 overflow-hidden border-primary/30">
+      <article data-reveal="up" className="panel mt-8 overflow-hidden border-primary/30">
         <div className="sci-grid-fine border-b border-border bg-background/40 px-5 py-4 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="flex items-center gap-2 font-serif text-xl font-bold text-foreground">
@@ -82,11 +82,11 @@ export function InterpretationSection() {
         </div>
       </article>
 
-      <div className="mt-4 grid gap-4 md:grid-cols-3">
+      <div className="mt-4 grid gap-4 md:grid-cols-3" data-reveal="group">
         {NOTES.map((note) => {
           const Icon = note.icon
           return (
-            <article key={note.title} className="panel p-5">
+            <article key={note.title} data-reveal-item className="panel p-5">
               <span className="flex size-9 items-center justify-center rounded-xl bg-accent/10 text-violet">
                 <Icon className="size-4.5" aria-hidden="true" />
               </span>
@@ -99,20 +99,23 @@ export function InterpretationSection() {
 
       <article className="panel mt-4 p-5 sm:p-6">
         <h3 className="font-serif text-xl font-bold text-foreground">العلاقة بالأدلة المنشورة</h3>
-        <div className="mt-3 grid gap-4 text-sm leading-relaxed text-muted-foreground lg:grid-cols-2">
-          <p>
+        <div className="mt-3 grid gap-4 text-sm leading-relaxed text-muted-foreground lg:grid-cols-2" data-reveal="paragraphs">
+          <p data-reveal-para>
             يتفق الاتجاه العام في النموذج مع ما وصفته الدراسة A من أن أفران الميكروويف من أكثر مصادر التداخل إزعاجًا في
             نطاق 2.4 GHz وأن الأثر يشتد مع القرب. لكن الاتفاق في <span className="font-medium text-foreground">الاتجاه</span>{' '}
             لا يعني تطابق الأرقام: الدراسة A قاست عند 25 m وسجّلت انخفاضًا بنحو 25% في سياقها، بينما نموذجنا هنا تعليمي
             ومبني على مسافات صغيرة.
           </p>
-          <p>
+          <p data-reveal-para>
             الدراسة B استخدمت <span className="font-medium text-foreground">packets per second</span> ولذلك لا تُقارن
             بأرقام Mbit/s إطلاقًا. الدراسة C قارنت أثر الميكروويف (54 ← 24 Mb/s) بأثر ثلاثة جدران (54 ← 11 Mb/s)، وهو
             تذكير مهم بأن التخميد عبر العوائق قد يكون أكبر من أثر التداخل نفسه في بعض الإعدادات.
           </p>
         </div>
-        <p className="mt-4 rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground">
+        <p
+          data-reveal="up"
+          className="mt-4 rounded-xl border border-border bg-muted/50 px-4 py-3 text-xs leading-relaxed text-muted-foreground"
+        >
           الخلاصة: المحاكاة أداة تعليمية لاستكشاف العلاقة، وتتفق مع الفرضية في اتجاهها ضمن السيناريوهات المختبرة، لكنها
           لا تُثبت الفرضية علميًا. إثبات الفرضية يتطلب قياسات حقيقية متكررة ومضبوطة.
         </p>

@@ -9,6 +9,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import { useReducedMotion } from 'framer-motion'
 import { ChartTooltip } from './ChartTooltip'
 import { formatNumber } from '@/lib/simulation'
 import { cn } from '@/lib/utils'
@@ -30,6 +31,8 @@ interface LiveLineChartProps {
   referenceValue?: number
   referenceLabel?: string
   className?: string
+  /** Draw the line once when the chart opens (results screen); live monitors stay instant. */
+  animateIn?: boolean
 }
 
 /** Lightweight animated-free chart shared by the live monitors, results and replay screens. */
@@ -44,7 +47,11 @@ export function LiveLineChart({
   referenceValue,
   referenceLabel,
   className,
+  animateIn = false,
 }: LiveLineChartProps) {
+  const reduceMotion = useReducedMotion()
+  const animated = animateIn && !reduceMotion
+
   if (data.length === 0) {
     return (
       <div
@@ -116,7 +123,9 @@ export function LiveLineChart({
               strokeWidth={2.4}
               dot={data.length === 1 ? { r: 3, fill: color, strokeWidth: 0 } : false}
               activeDot={{ r: 4, strokeWidth: 0 }}
-              isAnimationActive={false}
+              isAnimationActive={animated}
+              animationDuration={1000}
+              animationBegin={120}
             />
           </LineChart>
         </ResponsiveContainer>

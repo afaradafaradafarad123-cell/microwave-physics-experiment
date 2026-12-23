@@ -3,11 +3,13 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { ChartCard } from './ChartCard'
+import { ChartSkeleton, useChartMount } from './useChartMount'
 import { ChartTooltip } from './ChartTooltip'
 import { formatNumber } from '@/lib/simulation'
 
 export function ComparisonChart() {
   const { metrics, positionLabel, isCustomLayout } = useExperiment()
+  const { ref: chartRef, ready, animate } = useChartMount(900)
   const baseline = metrics.baseline
   // ON value uses the same live geometry as the model (identical to metrics when ON).
   const onValue = Math.max(1, baseline * (1 - 0.72 * metrics.interference))
@@ -45,7 +47,10 @@ export function ComparisonChart() {
         </div>
       </div>
 
-      <div dir="ltr" className="mt-2 h-[200px] w-full sm:h-[215px]" aria-hidden="true">
+      <div ref={chartRef} dir="ltr" className="mt-2 h-[200px] w-full sm:h-[215px]" aria-hidden="true">
+        {!ready ? (
+          <ChartSkeleton />
+        ) : (
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 460, height: 230 }}>
           <BarChart data={data} margin={{ top: 14, right: 16, left: -14, bottom: 4 }} barCategoryGap="28%">
             <CartesianGrid stroke="var(--border)" strokeDasharray="3 4" vertical={false} />
@@ -68,13 +73,20 @@ export function ComparisonChart() {
               content={<ChartTooltip unit="Mbit/s" header="معدل النقل المحاكى" />}
               cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
             />
-            <Bar dataKey="value" name="معدل النقل" radius={[8, 8, 0, 0]} isAnimationActive={false}>
+            <Bar
+              dataKey="value"
+              name="معدل النقل"
+              radius={[8, 8, 0, 0]}
+              isAnimationActive={animate}
+              animationDuration={850}
+            >
               {data.map((entry) => (
                 <Cell key={entry.key} fill={entry.fill} />
               ))}
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        )}
       </div>
 
       <p className="mt-1 rounded-xl border border-border bg-muted/60 px-3 py-2 text-xs text-muted-foreground">

@@ -4,11 +4,13 @@ import { useMemo } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { ChartCard } from './ChartCard'
+import { ChartSkeleton, useChartMount } from './useChartMount'
 import { ChartTooltip } from './ChartTooltip'
 import { formatNumber, positionComparison } from '@/lib/simulation'
 
 export function PositionChart() {
   const { config } = useExperiment()
+  const { ref: chartRef, ready, animate } = useChartMount(950)
   const rows = useMemo(() => positionComparison(config.distance), [config.distance])
   const data = rows.map((row) => ({
     position: row.position,
@@ -26,6 +28,7 @@ export function PositionChart() {
       footnote="المحور الأفقي: معدل النقل (Mbit/s) بمقياس مشترك لكل الأعمدة · المحور الرأسي: موضع الميكروويف."
     >
       <div
+        ref={chartRef}
         dir="ltr"
         className="h-[240px] w-full sm:h-[260px]"
         role="img"
@@ -33,6 +36,9 @@ export function PositionChart() {
           .map((row) => `${row.label} ${formatNumber(row.throughput, 1)} Mbit/s`)
           .join('، ')}`}
       >
+        {!ready ? (
+          <ChartSkeleton />
+        ) : (
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 460, height: 230 }}>
           <BarChart
             data={data}
@@ -62,7 +68,13 @@ export function PositionChart() {
               content={<ChartTooltip unit="Mbit/s" header="موضع الميكروويف" />}
               cursor={{ fill: 'var(--muted)', opacity: 0.35 }}
             />
-            <Bar dataKey="throughput" name="معدل النقل" radius={[0, 8, 8, 0]} isAnimationActive={false}>
+            <Bar
+              dataKey="throughput"
+              name="معدل النقل"
+              radius={[0, 8, 8, 0]}
+              isAnimationActive={animate}
+              animationDuration={900}
+            >
               {data.map((row) => (
                 <Cell
                   key={row.position}
@@ -73,6 +85,7 @@ export function PositionChart() {
             </Bar>
           </BarChart>
         </ResponsiveContainer>
+        )}
       </div>
 
       <div className="sr-only">
