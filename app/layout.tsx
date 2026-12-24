@@ -43,7 +43,10 @@ export const metadata: Metadata = {
   ],
   alternates: { canonical: '/' },
   verification: {
-    google: 'x-ihEcHIincKNKN0ZkWkn2a4gsnaW6pBQltNiOTsm-Q',
+    google: [
+      'x-ihEcHIincKNKN0ZkWkn2a4gsnaW6pBQltNiOTsm-Q',
+      'ATJr1csrgHBOy-e1F-QhCgNYLxf3smfYYGppvVwAOCg',
+    ],
   },
   openGraph: {
     type: 'website',
