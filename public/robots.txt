@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://physics-simulation-abdulrahman-hisham.pages.dev/sitemap.xml

@@ -42,6 +42,9 @@ export const metadata: Metadata = {
     'Abd Al-Rahman Hisham',
   ],
   alternates: { canonical: '/' },
+  verification: {
+    google: 'x-ihEcHIincKNKN0ZkWkn2a4gsnaW6pBQltNiOTsm-Q',
+  },
   openGraph: {
     type: 'website',
     locale: 'ar_EG',
