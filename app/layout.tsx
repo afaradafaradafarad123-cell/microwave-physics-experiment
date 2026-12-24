@@ -18,30 +18,31 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   display: 'swap',
 })
 
-const title = 'عبدالرحمن هشام | مختبر فيزياء تفاعلي لدراسة تداخل الموجات والواي فاي'
+const title = 'عبد الرحمن هشام | Abd Al-Rahman Hisham — مختبر الميكروويف والواي فاي'
 const description =
-  'مشروع بحث فيزياء تفاعلي يدرس العلاقة بين المسافة ومعدل نقل البيانات في شبكات Wi-Fi بتردد 2.4 GHz وتأثير تداخل أفران الميكروويف.'
+  'مختبر فيزياء تفاعلي من إعداد عبد الرحمن هشام (Abd Al-Rahman Hisham) يدرس كيف تؤثر المسافة بين الراوتر والكمبيوتر المحمول على معدل تدفق البيانات في شبكة 2.4 جيجاهرتز أثناء إيقاف وتشغيل فرن الميكروويف، بمحاكاة ثلاثية الأبعاد وقياسات منشورة موثقة. Interactive physics lab by Abd Al-Rahman Hisham on microwave oven interference with 2.4 GHz Wi-Fi throughput.'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://physics-simulation-abdulrahman-hisham.pages.dev'),
   title: {
     default: title,
-    template: '%s | عبدالرحمن هشام',
+    template: '%s | عبد الرحمن هشام — Abd Al-Rahman Hisham',
   },
   description,
-  authors: [{ name: 'Abd Al-Rahman Hisham' }, { name: 'عبدالرحمن هشام' }],
+  authors: [{ name: 'Abd Al-Rahman Hisham' }, { name: 'عبد الرحمن هشام' }],
   creator: 'Abd Al-Rahman Hisham',
   keywords: [
-    'فيزياء',
-    'واي فاي',
-    '2.4 GHz',
-    'تداخل كهرومغناطيسي',
-    'ميكروويف',
-    'معدل نقل البيانات',
-    'بحث علمي',
-    'Abd Al-Rahman Hisham',
+    'عبد الرحمن هشام', 'Abd Al-Rahman Hisham', 'Abdulrahman Hisham',
+    'تأثير الميكروويف على الواي فاي', 'microwave oven Wi-Fi interference',
+    'المسافة بين الراوتر واللابتوب', 'router laptop distance throughput',
+    'معدل تدفق البيانات', 'data throughput Mbit/s', 'iperf3',
+    'شبكة 2.4 جيجاهرتز', '2.4 GHz Wi-Fi', 'تداخل كهرومغناطيسي',
+    'بحث فيزياء', 'physics research project', 'البكالوريا المصرية',
+    'محاكاة فيزياء تفاعلية', 'interactive physics simulation',
   ],
   alternates: { canonical: '/' },
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, 'max-image-preview': 'large' } },
+  category: 'education',
   verification: {
     google: [
       'x-ihEcHIincKNKN0ZkWkn2a4gsnaW6pBQltNiOTsm-Q',
@@ -52,14 +53,16 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'ar_EG',
     url: '/',
-    siteName: 'مختبر فيزياء تفاعلي — عبدالرحمن هشام',
+    siteName: 'مختبر الميكروويف والواي فاي — عبد الرحمن هشام | Abd Al-Rahman Hisham',
     title,
     description,
+    images: [{ url: '/logo.jpg', alt: 'Abd Al-Rahman Hisham — عبد الرحمن هشام' }],
   },
   twitter: {
     card: 'summary_large_image',
     title,
     description,
+    images: ['/logo.jpg'],
   },
   icons: {
     icon: [
@@ -82,6 +85,14 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 }
 
+const jsonLd = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', name: 'مختبر الميكروويف والواي فاي — عبد الرحمن هشام', alternateName: 'Microwave and Wi-Fi Lab — Abd Al-Rahman Hisham', url: 'https://physics-simulation-abdulrahman-hisham.pages.dev/', inLanguage: 'ar', author: { '@type': 'Person', name: 'Abd Al-Rahman Hisham', alternateName: 'عبد الرحمن هشام' } },
+    { '@type': 'LearningResource', name: title, description, url: 'https://physics-simulation-abdulrahman-hisham.pages.dev/', inLanguage: ['ar', 'en'], educationalLevel: 'Secondary school', learningResourceType: 'Interactive simulation', author: { '@type': 'Person', name: 'Abd Al-Rahman Hisham', alternateName: 'عبد الرحمن هشام' }, about: ['Microwave oven interference', '2.4 GHz Wi-Fi throughput', 'iperf3'] },
+  ],
+}
+
 const themeBootScript = `(function(){try{var s=localStorage.getItem('wifi-lab:theme');var d=s?s==='dark':true;document.documentElement.classList.toggle('dark',d);}catch(e){document.documentElement.classList.add('dark');}})();`
 
 export default function RootLayout({
@@ -98,6 +109,7 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       </head>
       <body className="bg-background font-sans text-foreground antialiased">
         {children}
