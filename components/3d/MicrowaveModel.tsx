@@ -24,7 +24,7 @@ export function MicrowaveModel({ palette, position, on, quality }: MicrowaveMode
   const displayMaterial = useRef<THREE.MeshStandardMaterial>(null)
   const cavityLight = useRef<THREE.PointLight>(null)
   const rings = useRef<(THREE.Mesh | null)[]>([])
-  const ringCount = quality === 'low' ? 1 : quality === 'balanced' ? 2 : 3
+  const ringCount = quality === 'low' ? 1 : quality === 'balanced' ? 3 : 5
 
   useFrame(({ clock }, delta) => {
     const time = clock.getElapsedTime()
@@ -211,7 +211,7 @@ export function MicrowaveModel({ palette, position, on, quality }: MicrowaveMode
         >
           <ringGeometry args={[0.92, 1, 40]} />
           <meshBasicMaterial
-            color={palette.violet}
+            color={palette.cyan}
             transparent
             opacity={0}
             depthWrite={false}

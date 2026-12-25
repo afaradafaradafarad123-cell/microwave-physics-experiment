@@ -36,8 +36,7 @@ const PRESETS: { value: CameraPreset; label: string }[] = [
   { value: 'top', label: 'من الأعلى' },
 ]
 
-const QUALITY_OPTIONS: { value: 'auto' | QualityProfile; label: string }[] = [
-  { value: 'auto', label: 'جودة تلقائية' },
+const QUALITY_OPTIONS: { value: QualityProfile; label: string }[] = [
   { value: 'low', label: 'منخفضة' },
   { value: 'balanced', label: 'متوازنة' },
   { value: 'high', label: 'عالية' },
@@ -79,14 +78,14 @@ class SceneBoundary extends Component<
   }
 }
 
-function detectQuality(): QualityProfile {
+/** Suggests Low on small screens / mobile or low-memory devices; Balanced otherwise. */
+function suggestLowQuality(): boolean {
   const navigatorWithMemory = navigator as Navigator & { deviceMemory?: number }
   const memory = navigatorWithMemory.deviceMemory ?? 4
   const cores = navigator.hardwareConcurrency ?? 4
-  const coarsePointer = window.matchMedia('(pointer: coarse)').matches
-  if (memory <= 2 || cores <= 2) return 'low'
-  if (coarsePointer || memory <= 4) return 'balanced'
-  return 'high'
+  const smallScreen = window.innerWidth < 640
+  const mobileUa = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+  return smallScreen || mobileUa || memory <= 2 || cores <= 2
 }
 
 function detectWebGL(): boolean {
@@ -109,8 +108,8 @@ export function LabStage() {
   const [preset, setPreset] = useState<CameraPreset>('overview')
   const [presetNonce, setPresetNonce] = useState(0)
   const [showLabels, setShowLabels] = useState(true)
-  const [qualityPref, setQualityPref] = useState<'auto' | QualityProfile>('auto')
-  const [detectedQuality, setDetectedQuality] = useState<QualityProfile>('balanced')
+  const [quality, setQuality] = useState<QualityProfile>('balanced')
+  const [lowSuggested, setLowSuggested] = useState(false)
   const [webgl, setWebgl] = useState<'checking' | 'ok' | 'missing'>('checking')
   const [sceneFailed, setSceneFailed] = useState(false)
   const [sceneReady, setSceneReady] = useState(false)
@@ -120,7 +119,7 @@ export function LabStage() {
   const [notice, setNotice] = useState<string | null>(null)
   const noticeTimer = useRef<number | null>(null)
 
-  const resolvedQuality: QualityProfile = qualityPref === 'auto' ? detectedQuality : qualityPref
+  const resolvedQuality: QualityProfile = quality
   const force2d = webgl === 'missing' || sceneFailed
   const effectiveView: StageView = force2d ? '2d' : view
   const is3d = effectiveView === '3d'
@@ -172,9 +171,13 @@ export function LabStage() {
   }, [showLabels, config.microwaveOn, metrics, resolvedQuality])
 
   useEffect(() => {
-    setDetectedQuality(detectQuality())
-    const saved = loadPreference(QUALITY_STORAGE_KEY, ['auto', 'low', 'balanced', 'high'] as const)
-    if (saved) setQualityPref(saved)
+    const saved = loadPreference(QUALITY_STORAGE_KEY, ['low', 'balanced', 'high'] as const)
+    if (saved) {
+      setQuality(saved)
+    } else if (suggestLowQuality()) {
+      setQuality('low')
+      setLowSuggested(true)
+    }
 
     const hasWebGL = detectWebGL()
     setWebgl(hasWebGL ? 'ok' : 'missing')
@@ -262,9 +265,9 @@ export function LabStage() {
 
   const resetCamera = () => setPresetNonce((value) => value + 1)
 
-  const changeQuality = (value: string) => {
-    const next = value as 'auto' | QualityProfile
-    setQualityPref(next)
+  const changeQuality = (next: QualityProfile) => {
+    setQuality(next)
+    setLowSuggested(false)
     savePreference(QUALITY_STORAGE_KEY, next)
   }
 
@@ -505,22 +508,38 @@ export function LabStage() {
                   </button>
                 ))}
               </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                <label htmlFor="quality-select" className="text-[11px] text-muted-foreground">
-                  جودة العرض
-                </label>
-                <select
-                  id="quality-select"
-                  value={qualityPref}
-                  onChange={(event) => changeQuality(event.target.value)}
-                  className="min-h-10 rounded-xl border border-border bg-background/85 px-2 text-xs text-foreground backdrop-blur-sm"
+              <div className="flex shrink-0 flex-col items-end gap-1">
+                <div
+                  role="group"
+                  aria-label="جودة العرض ثلاثي الأبعاد"
+                  className="flex items-center gap-0.5 rounded-xl border border-border bg-background/85 p-0.5 backdrop-blur-sm"
                 >
+                  <span className="px-1.5 text-[11px] text-muted-foreground" aria-hidden="true">
+                    الجودة:
+                  </span>
                   {QUALITY_OPTIONS.map((option) => (
-                    <option key={option.value} value={option.value}>
+                    <button
+                      key={option.value}
+                      type="button"
+                      onClick={() => changeQuality(option.value)}
+                      aria-pressed={quality === option.value}
+                      aria-label={`جودة ${option.label}`}
+                      className={cn(
+                        'min-h-9 rounded-lg px-2 text-[11px] font-medium transition-colors sm:px-2.5 sm:text-xs',
+                        quality === option.value
+                          ? 'bg-primary text-primary-foreground shadow-sm'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
                       {option.label}
-                    </option>
+                    </button>
                   ))}
-                </select>
+                </div>
+                {lowSuggested ? (
+                  <span className="rounded-lg bg-background/85 px-2 py-0.5 text-[10px] text-muted-foreground backdrop-blur-sm">
+                    اقتُرحت الجودة المنخفضة لشاشتك/جهازك — يمكنك تغييرها
+                  </span>
+                ) : null}
               </div>
             </div>
           </div>

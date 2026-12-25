@@ -367,9 +367,9 @@ function SceneContents({
         position={[layout.laptop.x / 2 - 2, 7, layout.laptop.z - 5]}
         intensity={dark ? 1.5 : 1.7}
         color={palette.light}
-        castShadow={quality === 'high'}
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        castShadow={quality !== 'low'}
+        shadow-mapSize-width={quality === 'high' ? 1024 : 512}
+        shadow-mapSize-height={quality === 'high' ? 1024 : 512}
         shadow-camera-near={1}
         shadow-camera-far={26}
         shadow-camera-left={-13}
@@ -387,7 +387,7 @@ function SceneContents({
       />
       <pointLight
         position={[layout.laptop.x, 0.9, layout.laptop.z - 0.7]}
-        color={palette.gold}
+        color={palette.cyan}
         intensity={dark ? 1.5 : 0.8}
         distance={4.5}
         decay={2}
@@ -448,7 +448,7 @@ export default function LabScene({
     <Canvas
       frameloop={active ? 'always' : 'never'}
       dpr={quality === 'low' ? 1 : [1, quality === 'high' ? 2 : 1.5]}
-      shadows={quality === 'high' ? 'percentage' : false}
+      shadows={quality === 'low' ? false : quality === 'high' ? 'percentage' : 'basic'}
       gl={{
         antialias: quality !== 'low',
         preserveDrawingBuffer: true,

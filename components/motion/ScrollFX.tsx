@@ -173,16 +173,20 @@ export function ScrollFX() {
       })
     })
 
-    // Shared: highlight the card or step that currently occupies the reading line.
-    select<HTMLElement>('[data-active-list]').forEach((list) => {
-      const items = Array.from(list.children).filter((child): child is HTMLElement => child instanceof HTMLElement)
-      items.forEach((item) => {
-        ScrollTrigger.create({
-          trigger: item,
-          start: 'top 56%',
-          end: 'bottom 44%',
-          onToggle: (self) => item.toggleAttribute('data-active', self.isActive),
-          onRefresh: (self) => item.toggleAttribute('data-active', self.isActive),
+    // Shared: highlight the card or step that currently occupies the reading
+    // line. Also motion-gated: with reduced motion nothing changes on scroll.
+    // (No pinning is used anywhere, on any screen size.)
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      select<HTMLElement>('[data-active-list]').forEach((list) => {
+        const items = Array.from(list.children).filter((child): child is HTMLElement => child instanceof HTMLElement)
+        items.forEach((item) => {
+          ScrollTrigger.create({
+            trigger: item,
+            start: 'top 56%',
+            end: 'bottom 44%',
+            onToggle: (self) => item.toggleAttribute('data-active', self.isActive),
+            onRefresh: (self) => item.toggleAttribute('data-active', self.isActive),
+          })
         })
       })
     })
@@ -213,6 +217,10 @@ export function ScrollFX() {
       window.clearTimeout(refreshTimer)
       window.removeEventListener('load', scheduleRefresh)
       resizeObserver.disconnect()
+      // Kill every matchMedia context (and its ScrollTriggers) explicitly;
+      // useGSAP's context revert handles the rest. Inline opacity/transform
+      // set by tweens is reverted, so content returns to its visible state.
+      mm.revert()
     }
   }, [])
 

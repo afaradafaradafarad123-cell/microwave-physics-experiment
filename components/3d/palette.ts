@@ -4,6 +4,7 @@ export interface ScenePalette {
   gridCell: string
   gridSection: string
   blue: string
+  cyan: string
   violet: string
   gold: string
   metal: string
@@ -18,7 +19,8 @@ const DARK: ScenePalette = {
   floor: '#0a1b33',
   gridCell: '#16314f',
   gridSection: '#22496f',
-  blue: '#4d94f8',
+  blue: '#2f7bff',
+  cyan: '#22d3ee',
   violet: '#a48bea',
   gold: '#d6b56d',
   metal: '#9fb0c6',
@@ -34,6 +36,7 @@ const LIGHT: ScenePalette = {
   gridCell: '#d2c9b4',
   gridSection: '#a89b80',
   blue: '#1d5fd6',
+  cyan: '#0891b2',
   violet: '#6a4bc0',
   gold: '#8f6c24',
   metal: '#5f728c',

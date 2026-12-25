@@ -21,7 +21,7 @@ const LED_COUNT = 5
 export function RouterModel({ palette, quality, animated, position }: RouterModelProps) {
   const ledMaterials = useRef<(THREE.MeshStandardMaterial | null)[]>([])
   const rings = useRef<(THREE.Mesh | null)[]>([])
-  const ringCount = quality === 'low' ? 1 : quality === 'balanced' ? 2 : 3
+  const ringCount = quality === 'low' ? 1 : quality === 'balanced' ? 3 : 5
 
   useFrame(({ clock }) => {
     const time = clock.getElapsedTime()
@@ -105,7 +105,7 @@ export function RouterModel({ palette, quality, animated, position }: RouterMode
         >
           <ringGeometry args={[0.9, 1, 48]} />
           <meshBasicMaterial
-            color={palette.blue}
+            color={palette.cyan}
             transparent
             opacity={0.3}
             depthWrite={false}
