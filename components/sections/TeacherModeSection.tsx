@@ -1,3 +1,5 @@
+'use client'
+
 import {
   BookOpen,
   ClipboardList,
@@ -13,10 +15,12 @@ import { MathFormula } from '@/components/ui/math-formula'
 import { PrintButton } from '@/components/ui/print-button'
 import { publishedStudies, references, ASSUMPTIONS, LIMITATIONS } from '@/data/studies'
 import { CONTROLLED_VARIABLES, OBJECTIVES, SAFETY_RULES, methodologySteps } from '@/data/content'
+import { useExperiment } from '@/components/providers/ExperimentProvider'
+import { SIMULATION_LABEL, formatNumber } from '@/lib/simulation'
 
 const EQ_OFF = String.raw`T_{\text{off}}(d) = \max\left(8,\ \frac{72}{1 + 0.18\,(d-1)^{1.6}}\right)`
-const EQ_I = String.raw`I(r,s,p) = \min\Big(1,\ \max\big(0,\ 0.50e^{-r/2.5}+0.20e^{-s/2.5}+0.30e^{-p/1.5}\big)\Big)`
-const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1-0.98I)\big)`
+const EQ_I = String.raw`I(r,s,p) = \min\Big(1,\ \max\big(0,\ 0.85e^{-\min(r,s)/1.6}+0.35e^{-p/0.9}\big)\Big)`
+const EQ_ON = String.raw`T_{\text{on}} = \max\big(0.1,\ T_{\text{off}}\cdot(1-0.98I)\big)`
 
 function Block({
   icon: Icon,
@@ -43,6 +47,22 @@ function Block({
 }
 
 export function TeacherModeSection() {
+  const { config, metrics, positionLabel } = useExperiment()
+  const onValue = Math.max(0.1, metrics.baseline * (1 - 0.98 * metrics.interference))
+  const delta = onValue - metrics.baseline
+  const deltaPct = metrics.baseline > 0 ? (delta / metrics.baseline) * 100 : 0
+  const bigNumbers = [
+    { label: 'المسافة d', value: formatNumber(metrics.distance, 1), unit: 'm' },
+    { label: 'الميكروويف', value: config.microwaveOn ? 'ON' : 'OFF', unit: positionLabel },
+    { label: 'معدل النقل OFF', value: formatNumber(metrics.baseline, 1), unit: 'Mbit/s' },
+    { label: 'معدل النقل ON', value: formatNumber(onValue, 1), unit: 'Mbit/s' },
+    {
+      label: 'الفرق ON − OFF',
+      value: `${delta > 0 ? '+' : ''}${formatNumber(delta, 1)}`,
+      unit: `Mbit/s (${formatNumber(deltaPct, 1)}%)`,
+    },
+    { label: 'قوة الإشارة التقديرية', value: formatNumber(metrics.signal.estimateDbm, 0), unit: 'dBm' },
+  ]
   return (
     <section id="teacher" className="no-print border-y border-border bg-muted/30 py-14 sm:py-20">
       <div className="wrap">
@@ -62,6 +82,31 @@ export function TeacherModeSection() {
             </a>
             <PrintButton label="تصدير ملخص بحثي (PDF / طباعة)" variant="primary" />
           </div>
+        </div>
+
+        {/* Presentation strip: the live numbers, large and uncluttered. */}
+        <div className="mt-8 rounded-2xl border border-border bg-background/60 p-4 sm:p-6" aria-label="أرقام العرض الحالية">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <p dir="ltr" className="font-sans text-xs font-bold tracking-[0.28em] text-electric">
+              MICROWAVE LAB
+            </p>
+            <p className="text-[11px] font-medium text-gold-strong">{SIMULATION_LABEL}</p>
+          </div>
+          <dl className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+            {bigNumbers.map((item) => (
+              <div key={item.label} className="rounded-xl border border-border bg-card px-3 py-3 text-center">
+                <dt className="text-[11px] text-muted-foreground">{item.label}</dt>
+                <dd className="mono-num mt-1 text-3xl font-bold text-foreground sm:text-4xl">{item.value}</dd>
+                <dd className="mt-0.5 truncate text-[11px] text-muted-foreground" title={item.unit}>
+                  {item.unit}
+                </dd>
+              </div>
+            ))}
+          </dl>
+          <p className="mt-3 text-center text-[11px] text-muted-foreground">
+            أرقام حية من إعدادات المختبر الحالية — محاكاة توضيحية، وقوة الإشارة تقديرية من النموذج التعليمي وليست
+            قراءة فعلية.
+          </p>
         </div>
 
         <div className="mt-8 grid gap-4 lg:grid-cols-2 [&>*]:min-w-0">

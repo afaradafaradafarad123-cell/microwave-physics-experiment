@@ -1,14 +1,18 @@
+'use client'
+
+import { Download } from 'lucide-react'
 import { SectionHeading } from './SectionHeading'
+import { exportReportCsv } from '@/lib/csv'
 import { MathFormula } from '@/components/ui/math-formula'
 import { PrintButton } from '@/components/ui/print-button'
 import { StaticCurveSvg } from '@/components/charts/StaticCurveSvg'
 import { ASSUMPTIONS, LIMITATIONS, publishedStudies, references } from '@/data/studies'
-import { CONTROLLED_VARIABLES, SAFETY_RULES, methodologySteps } from '@/data/content'
+import { CONTROLLED_VARIABLES, OBJECTIVES, SAFETY_RULES, methodologySteps } from '@/data/content'
 import { POSITION_LABEL, SIGNAL_MODEL, SIMULATION_LABEL, computeMetrics, formatNumber } from '@/lib/simulation'
 
 const EQ_OFF = String.raw`T_{\text{off}}(d) = \max\left(8,\ \frac{72}{1 + 0.18\,(d-1)^{1.6}}\right)`
-const EQ_I = String.raw`I(r,s,p) = \min\Big(1,\ \max\big(0,\ 0.50e^{-r/2.5}+0.20e^{-s/2.5}+0.30e^{-p/1.5}\big)\Big)`
-const EQ_ON = String.raw`T_{\text{on}} = \max\big(1,\ T_{\text{off}}\cdot(1-0.98I)\big)`
+const EQ_I = String.raw`I(r,s,p) = \min\Big(1,\ \max\big(0,\ 0.85e^{-\min(r,s)/1.6}+0.35e^{-p/0.9}\big)\Big)`
+const EQ_ON = String.raw`T_{\text{on}} = \max\big(0.1,\ T_{\text{off}}\cdot(1-0.98I)\big)`
 const EQ_RSSI = String.raw`\mathrm{RSSI}_{\text{est}}(d) = \mathrm{RSSI}_{\text{ref}} - 10\,n\,\log_{10}\!\left(\frac{d}{d_{\text{ref}}}\right) - L_{\text{interference}}`
 
 const SAMPLE_DISTANCES = [1, 2, 4, 6, 8, 10]
@@ -45,7 +49,28 @@ export function ReportSection() {
             title="نسخة أكاديمية جاهزة للطباعة وتصدير PDF"
             lead="تقرير كامل بتنسيق A4 واتجاه من اليمين إلى اليسار. زر الطباعة يُظهر هذا التقرير فقط دون بقية عناصر الموقع."
           />
-          <PrintButton label="طباعة / تنزيل التقرير (PDF)" variant="primary" className="no-print shrink-0" />
+          <div className="flex flex-wrap gap-2">
+            <PrintButton label="طباعة / تنزيل التقرير (PDF)" variant="primary" className="no-print shrink-0" />
+            <button
+              type="button"
+              onClick={() =>
+                exportReportCsv(
+                  SIM_ROWS.map((row) => ({
+                    distance: row.distance,
+                    off: row.off,
+                    on: row.on,
+                    interference: row.interference,
+                    reductionPct: row.reduction,
+                    signalOnDbm: row.signal,
+                  })),
+                )
+              }
+              className="no-print inline-flex min-h-12 shrink-0 items-center justify-center gap-2 rounded-xl border border-border bg-background/60 px-4 text-sm font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <Download className="size-4" aria-hidden="true" />
+              تصدير جدول النتائج CSV
+            </button>
+          </div>
         </div>
 
         <article
@@ -54,7 +79,10 @@ export function ReportSection() {
           aria-label="التقرير البحثي الكامل"
         >
           <header className="text-center">
-            <p className="text-xs font-medium tracking-wide text-gold-strong sm:text-sm">
+            <p dir="ltr" className="font-sans text-sm font-bold tracking-[0.28em] text-electric sm:text-base">
+              MICROWAVE LAB
+            </p>
+            <p className="mt-1 text-xs font-medium tracking-wide text-gold-strong sm:text-sm">
               مشروع بحث علمي — مادة الفيزياء
             </p>
             <p className="mt-1 text-xs text-muted-foreground">الصف الثاني الثانوي — البكالوريا المصرية</p>
@@ -75,6 +103,9 @@ export function ReportSection() {
               <span className="mt-1 text-[11px] text-muted-foreground">الصف الثاني الثانوي — البكالوريا المصرية</span>
             </div>
             <p className="mt-3 text-[11px] text-muted-foreground">ديسمبر 2026</p>
+            <p className="mx-auto mt-3 max-w-xl rounded-lg border border-gold/40 bg-gold/10 px-3 py-2 text-[11px] font-medium text-foreground">
+              {SIMULATION_LABEL} جميع الأرقام في هذا التقرير ناتجة عن نموذج رياضي تعليمي، وليست قياسات iperf3 حقيقية.
+            </p>
           </header>
 
           <div className="mt-8 text-sm leading-relaxed text-muted-foreground sm:text-[15px]">
@@ -94,7 +125,25 @@ export function ReportSection() {
               إيقاف الميكروويف وتشغيله؟»
             </blockquote>
 
-            <ReportHeading number={3}>المتغيرات</ReportHeading>
+            <ReportHeading number={3}>هدف البحث</ReportHeading>
+            <ul className="list-disc space-y-1.5 pr-5 marker:text-gold-strong">
+              {OBJECTIVES.map((objective) => (
+                <li key={objective}>{objective}</li>
+              ))}
+            </ul>
+
+            <ReportHeading number={4}>الخلفية العلمية</ReportHeading>
+            <p>
+              تعمل شبكات Wi-Fi في نطاق 2.4 GHz، ويعمل فرن الميكروويف قرب 2.45 GHz، لذلك قد يتسرب جزء صغير من طاقة
+              الفرن إلى القنوات نفسها التي تستخدمها الشبكة. عندما تصل هذه الطاقة إلى مستقبِل اللابتوب ترتفع نسبة
+              أخطاء الحزم، فيعيد الراوتر واللابتوب إرسال البيانات أكثر، فينخفض معدل النقل الفعلي (Mbit/s). وفي الوقت
+              نفسه تضعف الإشارة المستقبَلة كلما زادت المسافة بين الراوتر واللابتوب بسبب فقد المسار، فتقل قوة الإشارة
+              التقديرية (dBm) ويتراجع معدل النقل حتى دون أي مصدر تداخل. يفصل هذا البحث بين الأثرين: أثر المسافة وحده
+              (الميكروويف OFF)، والأثر الإضافي لتشغيل الميكروويف (ON) في مواضع مختلفة حول مسار الإشارة، مع مقارنة
+              الاتجاهات بما نشرته الدراسات العلمية دون نقل أرقامها إلى هذه المحاكاة.
+            </p>
+
+            <ReportHeading number={5}>المتغيرات</ReportHeading>
             <div className="overflow-x-auto">
               <table className="w-full min-w-[520px] border-collapse text-xs sm:text-sm">
                 <thead>
@@ -130,7 +179,16 @@ export function ReportSection() {
               </table>
             </div>
 
-            <ReportHeading number={4}>النموذج الرياضي</ReportHeading>
+            <ReportHeading number={6}>ظروف التجربة (المحاكاة)</ReportHeading>
+            <ul className="list-disc space-y-1.5 pr-5 marker:text-gold-strong">
+              <li>شبكة Wi-Fi بتردد 2.4 GHz، والمسافة بين الراوتر واللابتوب من 1 إلى 10 m بخطوة 0.5 m.</li>
+              <li>حالتان للميكروويف: OFF (خط الأساس) وON، وأربعة مواضع: بجانب الراوتر، بين الجهازين، بجانب اللابتوب، بعيدًا عن المسار المباشر.</li>
+              <li>مدة كل تشغيل محاكاة 5 أو 10 أو 15 ثانية (الافتراضي 10 ثوانٍ)، بقراءة محاكاة واحدة كل ثانية.</li>
+              <li>جدول النتائج في هذا التقرير عند موضع «{POSITION_LABEL['beside-router']}» ما لم يُذكر غير ذلك.</li>
+              <li>كل القيم محاكاة توضيحية من النموذج الرياضي — ليست قياسات حقيقية ولا قراءات iperf3 فعلية.</li>
+            </ul>
+
+            <ReportHeading number={7}>النموذج الرياضي</ReportHeading>
             <p>
               يُحسب خط الأساس أولًا بدلالة المسافة d، ثم يُحسب معامل التداخل I من ثلاث مسافات هندسية، ثم يُحسب معدل النقل
               عند تشغيل الميكروويف:
@@ -164,7 +222,7 @@ export function ReportSection() {
               التعليمي وليست قراءة فعلية من كرت الشبكة ولا معايرة لمجال كهرومغناطيسي.
             </p>
 
-            <ReportHeading number={5}>افتراضات المحاكاة</ReportHeading>
+            <ReportHeading number={8}>افتراضات المحاكاة</ReportHeading>
             <ul className="list-disc space-y-1.5 pr-5 marker:text-gold-strong">
               {ASSUMPTIONS.slice(0, 4).map((item) => (
                 <li key={item}>{item}</li>
@@ -173,7 +231,7 @@ export function ReportSection() {
               <li>الضجيج العشوائي (±6%) في واجهة iperf3 التوضيحية شكلي، ولا يمثل قياسًا حقيقيًا.</li>
             </ul>
 
-            <ReportHeading number={6}>المنهجية المقترحة للتجربة الحقيقية</ReportHeading>
+            <ReportHeading number={9}>المنهجية المقترحة للتجربة الحقيقية</ReportHeading>
             <ol className="list-decimal space-y-1.5 pr-5 marker:font-semibold marker:text-gold-strong">
               {methodologySteps.map((step) => (
                 <li key={step.order}>
@@ -190,7 +248,7 @@ export function ReportSection() {
               المنهجية أعلاه مقترحة لتجربة حقيقية منفصلة عن المحاكاة المعروضة في الموقع؛ لا تتضمن أي تعديل على الفرن.
             </p>
 
-            <ReportHeading number={7}>نتائج المحاكاة التوضيحية</ReportHeading>
+            <ReportHeading number={10}>نتائج المحاكاة التوضيحية</ReportHeading>
             <div className="print-break-avoid mt-3">
               <StaticCurveSvg position="beside-router" distance={4} />
             </div>
@@ -227,7 +285,26 @@ export function ReportSection() {
               </table>
             </div>
 
-            <ReportHeading number={8}>الأدلة العلمية المنشورة</ReportHeading>
+            <ReportHeading number={11}>تحليل النتائج</ReportHeading>
+            <p>
+              عند أقصر مسافة في الجدول ({formatNumber(SIM_ROWS[0].distance, 1)} m) بلغ معدل النقل المحاكى{' '}
+              {formatNumber(SIM_ROWS[0].off, 2)} Mbit/s مع إيقاف الميكروويف و{formatNumber(SIM_ROWS[0].on, 2)} Mbit/s
+              مع تشغيله (انخفاض {formatNumber(SIM_ROWS[0].reduction, 1)}%). وعند أطول مسافة (
+              {formatNumber(SIM_ROWS[SIM_ROWS.length - 1].distance, 1)} m) انخفض خط الأساس إلى{' '}
+              {formatNumber(SIM_ROWS[SIM_ROWS.length - 1].off, 2)} Mbit/s، أي أن أثر المسافة وحده خفّض معدل النقل
+              بنحو{' '}
+              {formatNumber(
+                ((SIM_ROWS[0].off - SIM_ROWS[SIM_ROWS.length - 1].off) / SIM_ROWS[0].off) * 100,
+                1,
+              )}
+              % عبر المدى المدروس، بينما بقي أثر التشغيل عند الموضع المدروس انخفاضًا إضافيًا قدره{' '}
+              {formatNumber(SIM_ROWS[SIM_ROWS.length - 1].reduction, 1)}% عند أطول مسافة. وتتناقص قوة الإشارة
+              التقديرية عند ON من {formatNumber(SIM_ROWS[0].signal, 1)} dBm إلى{' '}
+              {formatNumber(SIM_ROWS[SIM_ROWS.length - 1].signal, 1)} dBm مع زيادة المسافة، بما يتسق مع فقد المسار
+              في النموذج التعليمي. هذه قراءة داخل النموذج فقط — {SIMULATION_LABEL}
+            </p>
+
+            <ReportHeading number={12}>الأدلة العلمية المنشورة</ReportHeading>
             <div className="mt-2 space-y-2">
               {publishedStudies.map((study) => (
                 <div key={study.id} className="rounded-lg border border-border bg-muted/30 p-3 print-break-avoid">
@@ -244,7 +321,7 @@ export function ReportSection() {
               ))}
             </div>
 
-            <ReportHeading number={9}>القيود ومصادر الخطأ</ReportHeading>
+            <ReportHeading number={13}>القيود ومصادر الخطأ</ReportHeading>
             <ul className="list-disc space-y-1.5 pr-5 marker:text-gold-strong">
               {LIMITATIONS.slice(0, 5).map((item) => (
                 <li key={item.title}>
@@ -255,7 +332,7 @@ export function ReportSection() {
               <li>في تجربة حقيقية تُضاف مصادر خطأ بيئية: شبكات الجيران، أجسام الغرفة، توقيت التشغيل، ودقة إعادة الوضع.</li>
             </ul>
 
-            <ReportHeading number={10}>الخاتمة</ReportHeading>
+            <ReportHeading number={14}>الخاتمة</ReportHeading>
             <p>
               تُظهر المحاكاة أن زيادة المسافة تخفض معدل النقل في شبكة 2.4 GHz، وأن تشغيل فرن الميكروويف قرب مسار الإشارة
               قد يخفضه أكثر، خصوصًا عندما يكون الفرن قريبًا من اللابتوب أو بين الجهازين. هذه الاتجاهات متسقة مع الأدلة
@@ -263,7 +340,7 @@ export function ReportSection() {
               مضبوطة، مع الالتزام التام بقواعد السلامة وعدم العبث بتدريع الفرن.
             </p>
 
-            <ReportHeading number={11}>المراجع</ReportHeading>
+            <ReportHeading number={15}>المراجع</ReportHeading>
             <ol className="space-y-2 text-xs sm:text-[13px]">
               {references.map((reference, index) => (
                 <li key={reference.id} className="flex gap-2">
@@ -287,6 +364,9 @@ export function ReportSection() {
             </span>
             <span className="text-[11px] text-muted-foreground">
               مشروع بحث الفيزياء — الصف الثاني الثانوي، البكالوريا المصرية
+            </span>
+            <span dir="ltr" className="font-sans text-[11px] font-bold tracking-[0.28em] text-electric">
+              MICROWAVE LAB
             </span>
             <span className="text-[11px] font-medium text-gold-strong">{SIMULATION_LABEL}</span>
           </footer>

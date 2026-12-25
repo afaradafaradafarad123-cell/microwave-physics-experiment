@@ -200,3 +200,53 @@ export function exportRunCsv(output: ScenarioOutput): boolean {
   downloadTextFile(`wifi-lab-result-${stamp}.csv`, buildRunCsv(output), 'text/csv;charset=utf-8')
   return true
 }
+
+export interface ReportCsvRow {
+  distance: number
+  off: number
+  on: number
+  interference: number
+  reductionPct: number
+  signalOnDbm: number
+}
+
+/** Report table export (MICROWAVE LAB) — simulated values, labelled as such. */
+export function buildReportCsv(rows: ReportCsvRow[]): string {
+  const lines: string[] = [
+    ['MICROWAVE LAB'].map(escapeCell).join(','),
+    ['إعداد الطالب', 'Abd Al-Rahman Hisham'].map(escapeCell).join(','),
+    ['تصنيف البيانات', VALUE_CLASSIFICATION].map(escapeCell).join(','),
+    ['تصنيف قوة الإشارة', SIGNAL_CLASSIFICATION].map(escapeCell).join(','),
+    '',
+    [
+      'المسافة بين الراوتر واللابتوب (m)',
+      'معدل النقل المحاكى OFF (Mbit/s)',
+      'معدل النقل المحاكى ON (Mbit/s)',
+      'معامل التداخل التوضيحي I',
+      'الانخفاض (%)',
+      'قوة الإشارة التقديرية عند ON (dBm)',
+    ]
+      .map(escapeCell)
+      .join(','),
+    ...rows.map((row) =>
+      [
+        row.distance.toFixed(1),
+        row.off.toFixed(2),
+        row.on.toFixed(2),
+        row.interference.toFixed(3),
+        row.reductionPct.toFixed(1),
+        row.signalOnDbm.toFixed(1),
+      ]
+        .map(escapeCell)
+        .join(','),
+    ),
+  ]
+  return `\uFEFF${lines.join('\r\n')}\r\n`
+}
+
+export function exportReportCsv(rows: ReportCsvRow[]): boolean {
+  if (rows.length === 0) return false
+  const stamp = new Date().toISOString().slice(0, 10)
+  downloadTextFile(`microwave-lab-report-${stamp}.csv`, buildReportCsv(rows), 'text/csv;charset=utf-8')
+  return true
+}

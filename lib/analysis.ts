@@ -96,7 +96,7 @@ export function buildScientificAnalysis(input: AnalysisInput): ScientificAnalysi
 
   const hypotheticalOn = config.microwaveOn
     ? metrics.throughput
-    : Math.max(1, metrics.baseline * (1 - 0.98 * metrics.interference))
+    : Math.max(0.1, metrics.baseline * (1 - 0.98 * metrics.interference))
 
   blocks.push({
     id: 'microwave',

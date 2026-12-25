@@ -1,10 +1,10 @@
 'use client'
 
-import { AlertTriangle, ClipboardList } from 'lucide-react'
+import { AlertTriangle, ClipboardList, SignalHigh, SignalLow, SignalMedium, SignalZero } from 'lucide-react'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { InfoTip } from '@/components/ui/info-tip'
 import { ActionButton } from '@/components/ui/action-button'
-import { LiveMonitors } from './LiveMonitors'
+import { AnimatedNumber, LiveMonitors } from './LiveMonitors'
 import { cn } from '@/lib/utils'
 import { CALIBRATION_NOTE, POSITION_LABEL, SIGNAL_STATUS, WIFI_FREQUENCY_GHZ, formatNumber, signalStatus } from '@/lib/simulation'
 import type { ExperimentStatus } from '@/types/experiment'
@@ -30,6 +30,9 @@ interface MetricCardProps {
   tip?: string
   tipLabel?: string
   value: string
+  /** When set, the value is shown as an animated counter (display only). */
+  numericValue?: number
+  digits?: number
   unit?: string
   hint?: string
   className?: string
@@ -37,7 +40,7 @@ interface MetricCardProps {
   children?: React.ReactNode
 }
 
-function MetricCard({ label, tip, tipLabel, value, unit, hint, className, accent, children }: MetricCardProps) {
+function MetricCard({ label, tip, tipLabel, value, numericValue, digits = 1, unit, hint, className, accent, children }: MetricCardProps) {
   return (
     <div
       className={cn(
@@ -55,9 +58,18 @@ function MetricCard({ label, tip, tipLabel, value, unit, hint, className, accent
         ) : null}
       </div>
       <div className="mt-1.5 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-        <span className={cn('mono-num font-semibold text-foreground', accent ? 'text-fluid-metric' : 'text-xl sm:text-2xl')}>
-          {value}
-        </span>
+        {numericValue !== undefined ? (
+          <AnimatedNumber
+            value={numericValue}
+            digits={digits}
+            minWidthCh={digits + 4}
+            className={cn('font-semibold text-foreground', accent ? 'text-fluid-metric' : 'text-xl sm:text-2xl')}
+          />
+        ) : (
+          <span className={cn('mono-num font-semibold text-foreground', accent ? 'text-fluid-metric' : 'text-xl sm:text-2xl')}>
+            {value}
+          </span>
+        )}
         {unit ? <span className="mono-num text-xs font-medium text-muted-foreground">{unit}</span> : null}
       </div>
       {hint ? <p className="mt-1 text-[11px] leading-snug text-muted-foreground">{hint}</p> : null}
@@ -73,7 +85,21 @@ export function LiveDashboard() {
   const delta = metrics.throughput - metrics.baseline
   const statusKey = signalStatus(metrics.throughput, metrics.baseline)
   const signalState = SIGNAL_STATUS[statusKey]
-  const statusColor = statusKey === 'strong' ? 'text-emerald-500' : statusKey === 'medium' ? 'text-gold' : statusKey === 'weak' ? 'text-orange-500' : 'text-red-500'
+  // Brand-aligned status colours, all AA as large text on both themes;
+  // the badge also carries an icon + label, so meaning is never colour-only.
+  const statusColor =
+    statusKey === 'strong'
+      ? 'text-accent'
+      : statusKey === 'medium'
+        ? 'text-gold-strong'
+        : statusKey === 'weak'
+          ? 'text-orange-700 dark:text-orange-400'
+          : 'text-red-700 dark:text-red-400'
+  const StatusIcon =
+    statusKey === 'strong' ? SignalHigh : statusKey === 'medium' ? SignalMedium : statusKey === 'weak' ? SignalLow : SignalZero
+  // Display-only ratio of current throughput to the OFF baseline (the
+  // simulation math and status thresholds above are unchanged).
+  const qualityPct = metrics.baseline > 0 ? Math.max(0, Math.min(100, (metrics.throughput / metrics.baseline) * 100)) : 0
   const interferencePct = Math.round(metrics.interference * 100)
   const statusLabel = status === 'done' ? `مكتملة (${elapsed}/${config.duration} s)` : `${STATUS_LABEL[status]}`
 
@@ -103,13 +129,28 @@ export function LiveDashboard() {
         </div>
       </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-primary/35 bg-primary/[0.06] p-4" role="status" aria-label={`حالة الإشارة: ${signalState.label}`}>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-primary/35 bg-primary/[0.06] p-4">
         <span className="text-sm font-medium text-muted-foreground">حالة الإشارة</span>
-        <span className={`text-3xl font-bold ${statusColor}`}>{signalState.label}</span>
-        <span className="flex items-end gap-1" aria-hidden="true">
-          {[1, 2, 3, 4].map((bar) => (
-            <span key={bar} className={`w-2 rounded-sm ${bar <= signalState.bars ? 'bg-current ' + statusColor : 'bg-muted'}`} style={{ height: 6 + bar * 5 }} />
-          ))}
+        <span
+          role="status"
+          aria-label={`حالة الإشارة: ${signalState.label}`}
+          className="inline-flex items-center gap-2 rounded-full border border-border bg-background/70 px-3.5 py-1.5"
+        >
+          <StatusIcon className={`size-6 shrink-0 ${statusColor}`} aria-hidden="true" />
+          <span className={`text-2xl font-bold sm:text-3xl ${statusColor}`} aria-hidden="true">
+            {signalState.label}
+          </span>
+          <span className="flex items-end gap-1" aria-hidden="true">
+            {[1, 2, 3, 4].map((bar) => (
+              <span key={bar} className={`w-2 rounded-sm ${bar <= signalState.bars ? 'bg-current ' + statusColor : 'bg-muted'}`} style={{ height: 6 + bar * 5 }} />
+            ))}
+          </span>
+        </span>
+        <span className="inline-flex items-baseline gap-1.5 text-sm text-muted-foreground">
+          جودة الإشارة النسبية
+          <AnimatedNumber value={qualityPct} digits={0} minWidthCh={3} className="text-lg font-bold text-foreground" />
+          <span className="mono-num" aria-hidden="true">%</span>
+          <span className="text-[11px]">(من خط الأساس، توضيحية)</span>
         </span>
         <span className="mono-num text-sm text-muted-foreground">{formatNumber(metrics.throughput, 1)} Mbit/s{config.microwaveOn ? ` · انخفاض ${formatNumber(metrics.degradationPct, 0)}%` : ''}</span>
         <p className="w-full text-[11px] leading-snug text-muted-foreground">{CALIBRATION_NOTE}</p>
@@ -121,6 +162,8 @@ export function LiveDashboard() {
         <MetricCard
           label="معدل النقل المحاكى"
           value={formatNumber(metrics.throughput, 1)}
+          numericValue={metrics.throughput}
+          digits={1}
           unit="Mbit/s"
           accent
           className="col-span-2"
@@ -157,6 +200,8 @@ export function LiveDashboard() {
         <MetricCard
           label="خط الأساس (ميكروويف OFF)"
           value={formatNumber(metrics.baseline, 2)}
+          numericValue={metrics.baseline}
+          digits={2}
           unit="Mbit/s"
           hint="T_off(d) من النموذج"
           tip="معدل النقل المتوقع عندما يكون الميكروويف متوقفًا عند نفس المسافة، محسوبًا من المعادلة T_off(d)."
@@ -165,6 +210,8 @@ export function LiveDashboard() {
         <MetricCard
           label="معامل التداخل I"
           value={formatNumber(metrics.interference, 3)}
+          numericValue={metrics.interference}
+          digits={3}
           hint={`${interferencePct}% من القيمة القصوى 1`}
           tip="معامل توضيحي بين 0 و1 يعتمد على مسافات الميكروويف من اللابتوب (r) والراوتر (s) ومسار الإشارة (p). القيم قريبة من 1 تعني تداخلًا أقوى."
         >
@@ -179,6 +226,8 @@ export function LiveDashboard() {
         <MetricCard
           label="المسافة (المتغير المستقل)"
           value={formatNumber(metrics.distance, 2)}
+          numericValue={metrics.distance}
+          digits={2}
           unit="m"
           hint="راوتر ← لابتوب (من إحداثيات الأجهزة)"
           tip="المسافة بالمتر بين الراوتر واللابتوب، محسوبة من الإحداثيات الحقيقية للأجهزة في الخريطة والمشهد ثلاثي الأبعاد. هي المتغير المستقل في البحث."
@@ -194,6 +243,8 @@ export function LiveDashboard() {
         <MetricCard
           label="الفرق ON − OFF"
           value={config.microwaveOn ? formatNumber(delta, 2) : '0.00'}
+          numericValue={config.microwaveOn ? delta : 0}
+          digits={2}
           unit="Mbit/s"
           hint={config.microwaveOn ? `انخفاض ${formatNumber(metrics.degradationPct, 1)}% عن خط الأساس` : 'لا يوجد فرق عند إيقاف الفرن'}
           tip="الفرق بين معدل النقل عند تشغيل الميكروويف وخط الأساس عند إيقافه، محسوبًا من T_on − T_off."

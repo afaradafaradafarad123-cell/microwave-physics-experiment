@@ -218,7 +218,7 @@ export function ResultsScreen() {
   const avgThroughput = throughputStats.avg ?? metrics.throughput
   const avgSignal = signalStats.avg ?? signalEstimate
   const level = SIGNAL_LEVELS[signalLevel(avgSignal)]
-  const onTheoretical = Math.max(1, metrics.baseline * (1 - 0.98 * metrics.interference))
+  const onTheoretical = Math.max(0.1, metrics.baseline * (1 - 0.98 * metrics.interference))
 
   const signalChart = samples.map((sample) => ({ x: sample.second, y: Number(sample.rssi.toFixed(2)) }))
   const throughputChart = samples.map((sample) => ({ x: sample.second, y: Number(sample.throughput.toFixed(2)) }))

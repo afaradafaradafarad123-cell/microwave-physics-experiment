@@ -70,6 +70,7 @@ export function HistoryPanel() {
   const [message, setMessage] = useState<string | null>(null)
   const [replayTarget, setReplayTarget] = useState<SavedScenario | null>(null)
   const [editingId, setEditingId] = useState<string | null>(null)
+  const [confirmClear, setConfirmClear] = useState(false)
   const [editName, setEditName] = useState('')
 
   const compared = useMemo(
@@ -115,6 +116,16 @@ export function HistoryPanel() {
     }
   }
 
+  const handleClearAll = () => {
+    const count = history.length
+    for (const item of history) deleteScenario(item.id)
+    clearCompare()
+    setReplayTarget(null)
+    setEditingId(null)
+    setConfirmClear(false)
+    setMessage(`تم مسح سجل التجارب كله (${count} تجربة محفوظة). لا يمكن التراجع عن هذا الإجراء.`)
+  }
+
   const handleDelete = (item: SavedScenario) => {
     deleteScenario(item.id)
     if (replayTarget?.id === item.id) setReplayTarget(null)
@@ -139,11 +150,55 @@ export function HistoryPanel() {
             </p>
           </div>
         </div>
-        <ActionButton variant="outline" size="sm" onClick={handleExport} disabled={history.length === 0}>
-          <Download aria-hidden="true" />
-          تصدير CSV
-        </ActionButton>
+        <div className="flex flex-wrap gap-2">
+          <ActionButton variant="outline" size="sm" onClick={handleExport} disabled={history.length === 0}>
+            <Download aria-hidden="true" />
+            تصدير CSV
+          </ActionButton>
+          <ActionButton
+            variant="outline"
+            size="sm"
+            onClick={() => setConfirmClear(true)}
+            disabled={history.length === 0}
+            className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          >
+            <Trash2 aria-hidden="true" />
+            مسح السجل كله
+          </ActionButton>
+        </div>
       </div>
+
+      {confirmClear ? (
+        <div
+          role="alertdialog"
+          aria-labelledby="clear-history-title"
+          aria-describedby="clear-history-desc"
+          className="mt-4 rounded-xl border border-destructive/50 bg-destructive/[0.06] p-4"
+        >
+          <h4 id="clear-history-title" className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <AlertTriangle className="size-4 text-destructive" aria-hidden="true" />
+            تأكيد مسح سجل التجارب كله
+          </h4>
+          <p id="clear-history-desc" className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
+            سيتم حذف جميع التجارب المحفوظة ({history.length}) نهائيًا من هذا الجهاز، بما فيها سلاسلها الزمنية
+            ومقارناتها. لا يمكن التراجع. يُنصح بتصدير CSV أولًا إن أردت الاحتفاظ بنسخة.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <ActionButton
+              size="sm"
+              variant="outline"
+              onClick={handleClearAll}
+              className="border-destructive/60 text-destructive hover:bg-destructive/10 hover:text-destructive"
+            >
+              <Trash2 aria-hidden="true" />
+              نعم، امسح السجل كله
+            </ActionButton>
+            <ActionButton size="sm" variant="ghost" onClick={() => setConfirmClear(false)}>
+              إلغاء
+            </ActionButton>
+          </div>
+        </div>
+      ) : null}
 
       {!storageAvailable ? (
         <p className="mt-4 flex items-start gap-2 rounded-xl border border-gold/50 bg-gold/10 px-3 py-2.5 text-xs leading-relaxed text-gold-strong">

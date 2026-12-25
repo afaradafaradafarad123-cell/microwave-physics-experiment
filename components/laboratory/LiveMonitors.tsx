@@ -1,5 +1,6 @@
 'use client'
 
+import { useEffect, useRef, useState } from 'react'
 import { Activity, Wifi } from 'lucide-react'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { LiveLineChart } from '@/components/charts/LiveLineChart'
@@ -17,6 +18,64 @@ import { cn } from '@/lib/utils'
 
 const STAT_EMPTY = '—'
 
+/**
+ * Smoothly tweens a displayed number toward its new value (display only —
+ * the underlying simulation values are untouched). Snaps instantly under
+ * prefers-reduced-motion. Tabular numerals + a fixed ch min-width prevent
+ * layout shift; screen readers get the exact current value, not the tween.
+ */
+export function AnimatedNumber({
+  value,
+  digits = 1,
+  minWidthCh,
+  className,
+}: {
+  value: number
+  digits?: number
+  minWidthCh?: number
+  className?: string
+}) {
+  const [display, setDisplay] = useState(value)
+  const displayRef = useRef(value)
+  const frameRef = useRef<number | null>(null)
+
+  useEffect(() => {
+    const from = displayRef.current
+    if (from === value) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      displayRef.current = value
+      setDisplay(value)
+      return
+    }
+    const duration = 450
+    let start: number | null = null
+    const tick = (now: number) => {
+      if (start === null) start = now
+      const t = Math.min(1, (now - start) / duration)
+      const eased = 1 - Math.pow(1 - t, 3)
+      const next = from + (value - from) * eased
+      displayRef.current = next
+      setDisplay(next)
+      frameRef.current = t < 1 ? requestAnimationFrame(tick) : null
+    }
+    frameRef.current = requestAnimationFrame(tick)
+    return () => {
+      if (frameRef.current !== null) cancelAnimationFrame(frameRef.current)
+    }
+  }, [value])
+
+  return (
+    <span
+      dir="ltr"
+      className={cn('mono-num inline-block text-end tabular-nums', className)}
+      style={minWidthCh ? { minWidth: `${minWidthCh}ch` } : undefined}
+    >
+      <span aria-hidden="true">{formatNumber(display, digits)}</span>
+      <span className="sr-only">{formatNumber(value, digits)}</span>
+    </span>
+  )
+}
+
 const LEVEL_BAR: Record<SignalLevelKey, string> = {
   excellent: 'bg-primary',
   good: 'bg-primary',
@@ -33,12 +92,28 @@ const LEVEL_TEXT: Record<SignalLevelKey, string> = {
   poor: 'text-destructive',
 }
 
-function StatCell({ label, value, unit }: { label: string; value: string; unit?: string }) {
+function StatCell({
+  label,
+  value,
+  unit,
+  numericValue,
+  digits = 1,
+}: {
+  label: string
+  value: string
+  unit?: string
+  numericValue?: number
+  digits?: number
+}) {
   return (
     <div className="rounded-lg border border-border bg-background/50 px-2 py-1.5">
       <dt className="text-[10.5px] leading-tight text-muted-foreground">{label}</dt>
       <dd className="mono-num mt-0.5 text-sm font-semibold text-foreground">
-        {value}
+        {numericValue !== undefined ? (
+          <AnimatedNumber value={numericValue} digits={digits} minWidthCh={digits + 4} />
+        ) : (
+          value
+        )}
         {unit && value !== STAT_EMPTY ? (
           <span className="ms-0.5 text-[10px] font-normal text-muted-foreground">{unit}</span>
         ) : null}
@@ -101,9 +176,12 @@ export function LiveMonitors() {
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="flex items-baseline gap-1.5">
-              <span className={cn('mono-num text-[2.6rem] leading-none font-bold sm:text-5xl', LEVEL_TEXT[levelKey])}>
-                {formatNumber(liveSignal, 1)}
-              </span>
+              <AnimatedNumber
+                value={liveSignal}
+                digits={1}
+                minWidthCh={6}
+                className={cn('text-[2.6rem] leading-none font-bold sm:text-5xl', LEVEL_TEXT[levelKey])}
+              />
               <span className="mono-num text-base font-semibold text-muted-foreground">dBm</span>
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
@@ -129,10 +207,11 @@ export function LiveMonitors() {
             </div>
             <span
               className={cn(
-                'rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[11px] font-semibold',
+                'inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-0.5 text-[11px] font-semibold',
                 LEVEL_TEXT[levelKey],
               )}
             >
+              <Wifi className="size-3.5" aria-hidden="true" />
               المستوى المقدر: {level.label}
             </span>
           </div>
@@ -160,7 +239,7 @@ export function LiveMonitors() {
         </div>
 
         <dl className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-5">
-          <StatCell label="الحالية (تقديرية)" value={formatNumber(liveSignal, 1)} unit="dBm" />
+          <StatCell label="الحالية (تقديرية)" value={formatNumber(liveSignal, 1)} unit="dBm" numericValue={liveSignal} digits={1} />
           <StatCell label="الدنيا" value={formatStat(signalStats.min, 1)} unit="dBm" />
           <StatCell label="القصوى" value={formatStat(signalStats.max, 1)} unit="dBm" />
           <StatCell label="المتوسط" value={formatStat(signalStats.avg, 1)} unit="dBm" />
@@ -201,9 +280,12 @@ export function LiveMonitors() {
         <div className="mt-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <div className="flex items-baseline gap-1.5">
-              <span className="mono-num text-[2.6rem] leading-none font-bold text-primary sm:text-5xl">
-                {formatNumber(liveThroughput, 1)}
-              </span>
+              <AnimatedNumber
+                value={liveThroughput}
+                digits={1}
+                minWidthCh={5}
+                className="text-[2.6rem] leading-none font-bold text-primary sm:text-5xl"
+              />
               <span className="mono-num text-base font-semibold text-muted-foreground">Mbit/s</span>
             </div>
             <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
@@ -249,7 +331,7 @@ export function LiveMonitors() {
         </div>
 
         <dl className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
-          <StatCell label="الحالي (محاكى)" value={formatNumber(liveThroughput, 2)} unit="Mbit/s" />
+          <StatCell label="الحالي (محاكى)" value={formatNumber(liveThroughput, 2)} unit="Mbit/s" numericValue={liveThroughput} digits={2} />
           <StatCell label="تقدير النموذج" value={formatNumber(metrics.throughput, 2)} unit="Mbit/s" />
           <StatCell label="الدنيا" value={formatStat(throughputStats.min, 2)} unit="Mbit/s" />
           <StatCell label="القصوى" value={formatStat(throughputStats.max, 2)} unit="Mbit/s" />
