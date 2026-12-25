@@ -34,6 +34,11 @@
   --color-electric: var(--electric);
   --color-violet: var(--violet);
   --color-ink: var(--ink);
+  /* MICROWAVE LAB brand tokens (navy / electric blue / cyan / silver) */
+  --color-brand-navy: var(--brand-navy);
+  --color-brand-electric: var(--electric);
+  --color-brand-cyan: var(--brand-cyan);
+  --color-brand-silver: var(--brand-silver);
   --color-terminal: var(--terminal-bg);
   --color-terminal-foreground: var(--terminal-fg);
   --color-terminal-muted: var(--terminal-muted);
@@ -56,100 +61,113 @@
   --radius-3xl: calc(var(--radius) * 2.2);
 }
 
+/*
+ * MICROWAVE LAB palette — deep navy, electric blue, cyan, metallic silver,
+ * white; gold survives only as a muted, subtle accent. Legacy variable names
+ * (--violet, --royal, --gold…) are kept so existing components keep working;
+ * --violet/--accent now resolve to cyan-blue instead of purple.
+ * Text pairs below are WCAG AA (>= 4.5:1) on their paired surfaces.
+ */
 :root {
   color-scheme: light;
   --radius: 0.75rem;
 
-  --background: #f5f2ea;
-  --foreground: #081426;
+  --background: #eef3f9; /* pale silver-blue */
+  --foreground: #07182e; /* deep navy — 16.0:1 on background */
   --card: #ffffff;
-  --card-foreground: #081426;
+  --card-foreground: #07182e;
   --popover: #ffffff;
-  --popover-foreground: #081426;
-  --primary: #123b70;
+  --popover-foreground: #07182e;
+  --primary: #0b4fc0; /* electric blue — 7.3:1 with white, 6.5:1 as text on background */
   --primary-foreground: #ffffff;
-  --secondary: #e6ecf5;
-  --secondary-foreground: #123b70;
-  --muted: #eae6db;
-  --muted-foreground: #43536a;
-  --accent: #7657c5;
+  --secondary: #dbe7f5; /* silver-blue */
+  --secondary-foreground: #0a2f5e;
+  --muted: #e2eaf3;
+  --muted-foreground: #3d526e; /* 7.2:1 on background, 6.6:1 on muted */
+  --accent: #006f9e; /* deep cyan — 5.6:1 with white / as text on card */
   --accent-foreground: #ffffff;
   --destructive: #b42318;
-  --border: #d6d0c0;
-  --input: #cfc8b6;
-  --ring: #2563eb;
+  --border: #c3d2e2; /* metallic silver-blue */
+  --input: #7590ad; /* >= 3:1 against background (non-text contrast) */
+  --ring: #006fd6;
 
-  --gold: #d6b56d;
-  --gold-strong: #7d5f1f;
-  --royal: #123b70;
-  --electric: #1d5fd6;
-  --violet: #6a4bc0;
-  --ink: #081426;
+  --gold: #c2a15c; /* subtle accent only — never body text */
+  --gold-strong: #7a5a17; /* muted antique gold, AA as text (6.4:1 on card) */
+  --royal: #0a2a52; /* deep navy */
+  --electric: #0a5fe0; /* 5.6:1 on card, 5.1:1 on background */
+  --violet: #0369a1; /* legacy name, now cyan-blue (5.9:1 on card) */
+  --ink: #06182e;
+  --brand-navy: #07182e;
+  --brand-cyan: #006f9e;
+  --brand-silver: #a8bdd3;
 
-  --chart-1: #123b70;
-  --chart-2: #7657c5;
-  --chart-3: #1d5fd6;
-  --chart-4: #9a7427;
-  --chart-5: #8793a6;
+  --chart-1: #0a3d91; /* navy-blue */
+  --chart-2: #0090b8; /* cyan */
+  --chart-3: #0a63e0; /* electric blue */
+  --chart-4: #a8832f; /* muted gold */
+  --chart-5: #6b7f96; /* silver slate */
 
-  --glass-bg: rgba(255, 255, 255, 0.72);
-  --grid-line: rgba(18, 59, 112, 0.07);
-  --panel-shadow: 0 1px 2px rgba(8, 20, 38, 0.04), 0 18px 40px -24px rgba(8, 20, 38, 0.22);
-  --hero-glow-a: rgba(59, 130, 246, 0.16);
-  --hero-glow-b: rgba(118, 87, 197, 0.14);
+  --glass-bg: rgba(255, 255, 255, 0.78);
+  --grid-line: rgba(10, 63, 145, 0.08);
+  --panel-shadow: 0 1px 2px rgba(7, 24, 46, 0.05), 0 18px 40px -24px rgba(7, 24, 46, 0.24);
+  --hero-glow-a: rgba(10, 99, 224, 0.16); /* electric blue */
+  --hero-glow-b: rgba(0, 163, 199, 0.14); /* cyan */
 
-  --terminal-bg: #07162b;
-  --terminal-fg: #dbe6f5;
-  --terminal-muted: #8298b4;
-  --terminal-accent: #6fb1ff;
-  --terminal-gold: #e6cb8a;
-  --terminal-warn: #d9b8ff;
+  --terminal-bg: #04101f;
+  --terminal-fg: #dcecfb;
+  --terminal-muted: #93aec9; /* 8.3:1 on terminal-bg */
+  --terminal-accent: #38d6f5; /* cyan */
+  --terminal-gold: #d9bc7a; /* subtle gold */
+  --terminal-warn: #ffb86b; /* amber warning (was purple) */
 
-  --footer-bg: #0a1a30;
-  --footer-fg: #eef2f8;
-  --footer-muted: #aab5c5;
+  --footer-bg: #050f1f; /* deep navy */
+  --footer-fg: #eef4fb;
+  --footer-muted: #a8bdd3; /* silver — 9.9:1 on footer-bg */
 }
 
 .dark {
   color-scheme: dark;
 
-  --background: #081426;
-  --foreground: #edf1f7;
-  --card: #0c1e39;
-  --card-foreground: #edf1f7;
-  --popover: #0c1e39;
-  --popover-foreground: #edf1f7;
-  --primary: #3b82f6;
-  --primary-foreground: #04101f;
-  --secondary: #123b70;
-  --secondary-foreground: #e8eef8;
-  --muted: #10233f;
-  --muted-foreground: #aab5c5;
-  --accent: #7657c5;
-  --accent-foreground: #f6f3ff;
+  --background: #050f1f; /* deep navy */
+  --foreground: #eaf2fb; /* 17.0:1 on background */
+  --card: #0a1e38;
+  --card-foreground: #eaf2fb;
+  --popover: #0a1e38;
+  --popover-foreground: #eaf2fb;
+  --primary: #45a0ff; /* electric blue — 6.2:1 as text on card */
+  --primary-foreground: #03101f; /* 7.0:1 on primary */
+  --secondary: #122c4f;
+  --secondary-foreground: #e6effa;
+  --muted: #0d2442;
+  --muted-foreground: #aebfd4; /* silver — 8.9:1 on card, 8.3:1 on muted */
+  --accent: #22c3ee; /* cyan — 8.1:1 as text on card */
+  --accent-foreground: #03202e; /* 8.1:1 on accent */
   --destructive: #f97066;
-  --border: rgba(170, 181, 197, 0.2);
-  --input: rgba(170, 181, 197, 0.28);
-  --ring: #3b82f6;
+  --border: rgba(168, 189, 211, 0.22); /* silver */
+  --input: rgba(168, 189, 211, 0.38);
+  --ring: #38d6f5; /* cyan focus ring */
 
-  --gold: #d6b56d;
-  --gold-strong: #e6cb8a;
-  --royal: #123b70;
-  --electric: #3b82f6;
-  --violet: #a48bea;
-  --ink: #081426;
+  --gold: #c9a95e; /* subtle accent only */
+  --gold-strong: #e0c583; /* muted gold, AA as text (9.9:1 on card) */
+  --royal: #103a6e; /* navy */
+  --electric: #4da3ff;
+  --violet: #38c8ee; /* legacy name, now cyan (8.5:1 on card) */
+  --ink: #050f1f;
+  --brand-navy: #050f1f;
+  --brand-cyan: #22c3ee;
+  --brand-silver: #a8bdd3;
 
-  --chart-1: #82b1f2;
-  --chart-2: #a98ff5;
-  --chart-3: #3b82f6;
-  --chart-4: #d6b56d;
-  --chart-5: #aab5c5;
+  --chart-1: #6db3ff;
+  --chart-2: #22c3ee; /* cyan */
+  --chart-3: #2f8cff; /* electric blue */
+  --chart-4: #c9a95e; /* muted gold */
+  --chart-5: #a8bdd3; /* silver */
 
-  --glass-bg: rgba(10, 26, 50, 0.66);
-  --grid-line: rgba(170, 181, 197, 0.09);
+  --glass-bg: rgba(8, 24, 46, 0.68);
+  --grid-line: rgba(168, 189, 211, 0.09);
   --panel-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 24px 50px -30px rgba(0, 0, 0, 0.7);
-  --hero-glow-a: rgba(59, 130, 246, 0.22);
-  --hero-glow-b: rgba(118, 87, 197, 0.2);
+  --hero-glow-a: rgba(47, 140, 255, 0.22); /* electric blue */
+  --hero-glow-b: rgba(34, 195, 238, 0.18); /* cyan */
 }
 
 @layer base {
@@ -174,6 +192,18 @@
     text-rendering: optimizeLegibility;
   }
 
+  /* Never let media or the main column force horizontal scrolling. */
+  main {
+    min-width: 0;
+    overflow-x: clip;
+  }
+
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+
   section[id],
   div[id] {
     scroll-margin-top: 5.5rem;
@@ -191,15 +221,55 @@
     text-wrap: pretty;
   }
 
+  /* Clearly visible keyboard focus on both themes (electric/cyan ring
+     separated from the control by a background-coloured gap). */
   :focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
     border-radius: 4px;
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ring) 28%, transparent);
+  }
+
+  @media (forced-colors: active) {
+    :focus-visible {
+      outline: 2px solid Highlight;
+      box-shadow: none;
+    }
   }
 
   ::selection {
     background: var(--electric);
     color: #ffffff;
+  }
+
+  .dark ::selection {
+    background: var(--accent); /* cyan */
+    color: var(--accent-foreground);
+  }
+
+  /* Brand scrollbar: silver thumb on navy/silver track. */
+  html {
+    scrollbar-color: color-mix(in srgb, var(--electric) 55%, var(--brand-silver)) var(--muted);
+    scrollbar-width: thin;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--muted);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--electric) 55%, var(--brand-silver));
+    border: 2px solid var(--muted);
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--electric);
   }
 
   button,
@@ -288,7 +358,7 @@
     line-height: 1.4;
     font-weight: 600;
     letter-spacing: 0.16em;
-    color: var(--gold-strong);
+    color: var(--electric);
   }
 
   .mono-num {
@@ -399,8 +469,13 @@
 
 /* ---------- Scroll storytelling ---------- */
 .scroll-text [data-hl] {
-  color: var(--gold-strong);
-  font-weight: 600;
+  color: var(--electric);
+  font-weight: 700;
+  /* Subtle gold underline: emphasis is not colour-only. */
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--gold) 75%, transparent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.22em;
 }
 
 @keyframes scroll-dot {
@@ -496,14 +571,14 @@
     --foreground: #081426;
     --card: #ffffff;
     --card-foreground: #081426;
-    --muted: #f2f0ea;
-    --muted-foreground: #34404f;
-    --border: #c9c4b8;
+    --muted: #e9eff6;
+    --muted-foreground: #34465c;
+    --border: #b9c9da;
     --gold: #b9975b;
     --gold-strong: #75591b;
-    --chart-1: #123b70;
-    --chart-2: #6a4bc0;
-    --chart-3: #1d5fd6;
+    --chart-1: #0a3d91;
+    --chart-2: #00779e;
+    --chart-3: #0a63e0;
     width: 100% !important;
     max-width: none !important;
     border: none !important;
@@ -545,5 +620,25 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  /* Decorative loops off entirely, not just shortened. */
+  .animate-signal-pulse,
+  .animate-wave-drift,
+  .animate-scroll-dot,
+  .animate-wave-float {
+    animation: none !important;
+  }
+
+  /* Reveal targets stay fully visible even if a JS tween already ran. */
+  [data-reveal],
+  [data-reveal] [data-word],
+  [data-reveal-item],
+  [data-reveal-para],
+  [data-hero],
+  [data-hero-panel] {
+    opacity: 1 !important;
+    transform: none !important;
+    visibility: visible !important;
   }
 }

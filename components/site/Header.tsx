@@ -1,22 +1,31 @@
 'use client'
 
 import Link from 'next/link'
+import { BRAND_NAME, MICROWAVE_LAB_ICON } from '@/lib/logo'
 import { ThemeToggle } from './ThemeToggle'
 
 export function Header() {
   return (
     <header className="no-print fixed inset-x-0 top-0 z-[55] border-b border-border/70 bg-background/82 backdrop-blur-xl">
       <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:pr-[17rem]">
-        <Link href="/" className="flex min-h-11 items-center gap-2.5 rounded-xl" aria-label="الصفحة الرئيسية — التجربة">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-xl border border-gold/40 bg-royal text-gold">
-            <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
-              <path d="M3.5 9.5a12 12 0 0 1 17 0" /><path d="M6.5 13a8 8 0 0 1 11 0" /><path d="M9.5 16.5a4 4 0 0 1 5 0" />
-              <circle cx="12" cy="20" r="0.9" fill="currentColor" stroke="none" />
-            </svg>
-          </span>
+        <Link
+          href="/"
+          className="flex min-h-11 items-center gap-2.5 rounded-xl"
+          aria-label={`الصفحة الرئيسية — ${BRAND_NAME} — عبدالرحمن هشام`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={MICROWAVE_LAB_ICON}
+            alt=""
+            width={512}
+            height={512}
+            className="size-10 shrink-0 rounded-[22%] object-cover shadow-[0_0_18px_rgba(14,144,255,.45)]"
+          />
           <span className="flex flex-col leading-tight">
-            <span className="font-serif text-[15px] font-bold text-foreground sm:text-base">عبدالرحمن هشام</span>
-            <span className="text-[10px] text-muted-foreground">مختبر الفيزياء التفاعلي</span>
+            <span dir="ltr" className="text-left font-sans text-[13px] font-extrabold tracking-[0.14em] text-foreground sm:text-sm">
+              {BRAND_NAME}
+            </span>
+            <span className="text-[10px] text-muted-foreground">عبدالرحمن هشام · مختبر الفيزياء التفاعلي</span>
           </span>
         </Link>
         <ThemeToggle />

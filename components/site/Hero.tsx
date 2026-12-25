@@ -5,6 +5,7 @@ import { ArrowLeft, ChevronDown, FlaskConical, Laptop, Play, Router } from 'luci
 import { SpectrumPanel } from './SpectrumPanel'
 import { ScrollText } from '@/components/motion/ScrollText'
 import { gsap, useGSAP } from '@/lib/gsap'
+import { BRAND_CREATOR, BRAND_NAME, BRAND_SUBTITLE, MICROWAVE_LAB_ICON, MICROWAVE_LAB_LOGO } from '@/lib/logo'
 
 const CHIPS = ['التردد 2.4 GHz', 'المسافة 1 – 10 m', 'الوحدة Mbit/s', 'الميكروويف OFF · ON']
 
@@ -83,7 +84,8 @@ export function Hero() {
         const compact = window.matchMedia('(max-width: 767px)').matches
         const tl = gsap.timeline({ defaults: { ease: 'power3.out' }, delay: 0.05 })
 
-        tl.from(q('[data-hero="badge"]'), { opacity: 0, y: 12, duration: 0.35 })
+        tl.from(q('[data-hero="brand"]'), { opacity: 0, y: 12, duration: 0.4 })
+          .from(q('[data-hero="badge"]'), { opacity: 0, y: 12, duration: 0.35 }, '-=0.25')
           .from(q('[data-hero="author"]'), { opacity: 0, y: 12, duration: 0.4 }, '-=0.2')
           .from(q('[data-hero="latin"]'), { opacity: 0, y: 8, duration: 0.3 }, '-=0.3')
           .from(
@@ -95,6 +97,7 @@ export function Hero() {
           .from(q('[data-hero="actions"] > *'), { opacity: 0, y: 12, duration: 0.4, stagger: 0.06 }, '-=0.3')
           .from(q('[data-hero="wave"]'), { opacity: 0, y: 12, duration: 0.45 }, '-=0.35')
           .from(q('[data-hero="chip"]'), { opacity: 0, y: 6, duration: 0.3, stagger: 0.035 }, '-=0.25')
+          .from(q('[data-hero="logo"]'), { opacity: 0, y: 14, duration: 0.45 }, '-=0.2')
           .from(q('[data-hero="panel"]'), { opacity: 0, y: 22, scale: 0.98, duration: compact ? 0.5 : 0.65 }, '-=0.8')
 
         // The scroll hint fades out as the reader moves into the research introduction.
@@ -146,6 +149,25 @@ export function Hero() {
       <div className="wrap pb-10 pt-8 sm:pb-14 sm:pt-10">
         <div className="grid items-center gap-10 lg:grid-cols-[1.02fr_0.98fr] lg:gap-12">
           <div data-hero-copy className="min-w-0">
+            <div data-hero="brand" className="mb-5 flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={MICROWAVE_LAB_ICON}
+                alt=""
+                width={512}
+                height={512}
+                className="size-12 shrink-0 rounded-[22%] object-cover shadow-[0_0_24px_rgba(14,144,255,.5)] sm:size-14"
+              />
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span dir="ltr" className="text-left font-sans text-base font-extrabold tracking-[0.16em] text-foreground sm:text-lg">
+                  {BRAND_NAME}
+                </span>
+                <span dir="ltr" className="truncate text-left text-[10px] tracking-wide text-muted-foreground sm:text-[11px]">
+                  {BRAND_SUBTITLE}
+                </span>
+              </span>
+            </div>
+
             <p
               data-hero="badge"
               className="inline-flex flex-wrap items-center gap-2 rounded-full border border-gold/40 bg-gold/[0.08] px-3.5 py-1.5 text-[11px] font-medium text-gold-strong sm:text-xs"
@@ -215,6 +237,17 @@ export function Hero() {
                 </li>
               ))}
             </ul>
+
+            <figure data-hero="logo" className="mt-7 max-w-md">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={MICROWAVE_LAB_LOGO}
+                alt={`${BRAND_NAME} — ${BRAND_SUBTITLE} — ${BRAND_CREATOR}`}
+                width={1600}
+                height={533}
+                className="aspect-[1600/533] w-full rounded-2xl border border-border/60 shadow-[0_0_36px_rgba(14,116,233,.3)]"
+              />
+            </figure>
           </div>
 
           <div data-hero-panel className="min-w-0">

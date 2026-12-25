@@ -1,5 +1,5 @@
 import { ExternalLink } from 'lucide-react'
-import { LOGO_DATA_URI } from '@/lib/logo'
+import { BRAND_CREATOR, BRAND_NAME, BRAND_SUBTITLE, MICROWAVE_LAB_LOGO } from '@/lib/logo'
 import { SIMULATION_LABEL } from '@/lib/simulation'
 
 const FOOTER_LINKS = [
@@ -38,15 +38,23 @@ export function Footer() {
           <div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={LOGO_DATA_URI}
-              alt="شعار Abd Al-Rahman Hisham"
-              className="mb-4 w-44 rounded-2xl shadow-lg"
+              src={MICROWAVE_LAB_LOGO}
+              alt={`${BRAND_NAME} — ${BRAND_SUBTITLE} — ${BRAND_CREATOR}`}
+              width={1600}
+              height={533}
+              className="mb-4 aspect-[1600/533] w-full max-w-sm rounded-2xl shadow-[0_0_36px_rgba(14,116,233,.35)]"
               loading="lazy"
             />
-            <p className="eyebrow !text-gold">مشروع بحث الفيزياء</p>
+            <p dir="ltr" className="text-left text-[11px] font-bold tracking-[0.24em] text-cyan-300 uppercase">
+              {BRAND_NAME}
+            </p>
+            <p dir="ltr" className="mt-1 text-left text-[11px] tracking-wide text-footer-muted">
+              {BRAND_SUBTITLE}
+            </p>
+            <p className="eyebrow mt-3 !text-gold">مشروع بحث الفيزياء</p>
             <p className="mt-2 font-serif text-2xl font-bold text-gold sm:text-3xl">عبدالرحمن هشام</p>
             <p dir="ltr" className="mt-0.5 text-left font-sans text-xs font-medium tracking-wide text-footer-muted">
-              Abd Al-Rahman Hisham
+              {BRAND_CREATOR}
             </p>
             <p className="mt-1 text-xs text-footer-muted">
               الصف الثاني الثانوي — البكالوريا المصرية · مادة الفيزياء
@@ -98,7 +106,9 @@ export function Footer() {
         </div>
 
         <div className="mt-10 flex flex-col justify-between gap-2 border-t border-white/10 pt-5 text-[11px] text-footer-muted sm:flex-row sm:items-center">
-          <p>© 2026 عبدالرحمن هشام — جميع الحقوق محفوظة.</p>
+          <p>
+            © 2026 عبدالرحمن هشام · <span dir="ltr">{BRAND_NAME}</span> — جميع الحقوق محفوظة.
+          </p>
           <p>مشروع تعليمي · لا يجمع الموقع أي بيانات شخصية · التخزين المحلي يبقى على جهازك.</p>
         </div>
       </div>

@@ -21,8 +21,11 @@ export function Shell({ children }: { children: ReactNode }) {
         <CinematicIntro />
         <Header />
         <Sidebar />
-        <div className="lg:pr-64">
-          <main id="main">{children}</main>
+        <div className="min-w-0 lg:pr-64">
+          {/* tabIndex -1 lets the skip link move keyboard focus here. */}
+          <main id="main" tabIndex={-1} className="min-w-0 focus:outline-none">
+            {children}
+          </main>
           <Footer />
         </div>
         <ScrollFX />

@@ -18,9 +18,9 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   display: 'swap',
 })
 
-const title = 'عبد الرحمن هشام | Abd Al-Rahman Hisham — مختبر الميكروويف والواي فاي'
+const title = 'MICROWAVE LAB — عبد الرحمن هشام | Abd Al-Rahman Hisham — مختبر الميكروويف والواي فاي'
 const description =
-  'مختبر فيزياء تفاعلي من إعداد عبد الرحمن هشام (Abd Al-Rahman Hisham) يدرس كيف تؤثر المسافة بين الراوتر والكمبيوتر المحمول على معدل تدفق البيانات في شبكة 2.4 جيجاهرتز أثناء إيقاف وتشغيل فرن الميكروويف، بمحاكاة ثلاثية الأبعاد وقياسات منشورة موثقة. Interactive physics lab by Abd Al-Rahman Hisham on microwave oven interference with 2.4 GHz Wi-Fi throughput.'
+  'MICROWAVE LAB — مختبر فيزياء تفاعلي من إعداد عبد الرحمن هشام (Abd Al-Rahman Hisham) يدرس كيف تؤثر المسافة بين الراوتر والكمبيوتر المحمول على معدل تدفق البيانات في شبكة 2.4 جيجاهرتز أثناء إيقاف وتشغيل فرن الميكروويف، بمحاكاة ثلاثية الأبعاد وقياسات منشورة موثقة. MICROWAVE LAB — Interactive Electromagnetic Research Laboratory by Abd Al-Rahman Hisham, on microwave oven interference with 2.4 GHz Wi-Fi throughput.'
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://physics-simulation-abdulrahman-hisham.pages.dev'),
@@ -32,6 +32,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'Abd Al-Rahman Hisham' }, { name: 'عبد الرحمن هشام' }],
   creator: 'Abd Al-Rahman Hisham',
   keywords: [
+    'MICROWAVE LAB', 'Interactive Electromagnetic Research Laboratory',
     'عبد الرحمن هشام', 'Abd Al-Rahman Hisham', 'Abdulrahman Hisham',
     'تأثير الميكروويف على الواي فاي', 'microwave oven Wi-Fi interference',
     'المسافة بين الراوتر واللابتوب', 'router laptop distance throughput',
@@ -53,16 +54,23 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'ar_EG',
     url: '/',
-    siteName: 'مختبر الميكروويف والواي فاي — عبد الرحمن هشام | Abd Al-Rahman Hisham',
+    siteName: 'MICROWAVE LAB — مختبر الميكروويف والواي فاي — عبد الرحمن هشام | Abd Al-Rahman Hisham',
     title,
     description,
-    images: [{ url: '/logo.jpg', alt: 'Abd Al-Rahman Hisham — عبد الرحمن هشام' }],
+    images: [
+      {
+        url: '/og-image.jpg',
+        width: 1200,
+        height: 630,
+        alt: 'MICROWAVE LAB — Interactive Electromagnetic Research Laboratory — Abd Al-Rahman Hisham — عبد الرحمن هشام',
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
     title,
     description,
-    images: ['/logo.jpg'],
+    images: ['/og-image.jpg'],
   },
   manifest: '/manifest.webmanifest',
   icons: {
@@ -82,7 +90,7 @@ export const viewport: Viewport = {
   colorScheme: 'dark light',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#f5f2ea' },
-    { media: '(prefers-color-scheme: dark)', color: '#081426' },
+    { media: '(prefers-color-scheme: dark)', color: '#04101f' },
   ],
   width: 'device-width',
   initialScale: 1,
@@ -92,7 +100,7 @@ export const viewport: Viewport = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
-    { '@type': 'WebSite', name: 'مختبر الميكروويف والواي فاي — عبد الرحمن هشام', alternateName: 'Microwave and Wi-Fi Lab — Abd Al-Rahman Hisham', url: 'https://physics-simulation-abdulrahman-hisham.pages.dev/', inLanguage: 'ar', author: { '@type': 'Person', name: 'Abd Al-Rahman Hisham', alternateName: 'عبد الرحمن هشام' } },
+    { '@type': 'WebSite', name: 'MICROWAVE LAB — مختبر الميكروويف والواي فاي — عبد الرحمن هشام', alternateName: ['MICROWAVE LAB — Interactive Electromagnetic Research Laboratory', 'Microwave and Wi-Fi Lab — Abd Al-Rahman Hisham'], url: 'https://physics-simulation-abdulrahman-hisham.pages.dev/', inLanguage: 'ar', author: { '@type': 'Person', name: 'Abd Al-Rahman Hisham', alternateName: 'عبد الرحمن هشام' }, publisher: { '@type': 'Person', name: 'Abd Al-Rahman Hisham', alternateName: 'عبد الرحمن هشام' }, image: 'https://physics-simulation-abdulrahman-hisham.pages.dev/og-image.jpg' },
     { '@type': 'LearningResource', name: title, description, url: 'https://physics-simulation-abdulrahman-hisham.pages.dev/', inLanguage: ['ar', 'en'], educationalLevel: 'Secondary school', learningResourceType: 'Interactive simulation', author: { '@type': 'Person', name: 'Abd Al-Rahman Hisham', alternateName: 'عبد الرحمن هشام' }, about: ['Microwave oven interference', '2.4 GHz Wi-Fi throughput', 'iperf3'] },
   ],
 }
