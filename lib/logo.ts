@@ -7,6 +7,9 @@ export const MICROWAVE_LAB_LOGO_JPG = '/microwave-lab-logo.jpg'
 export const MICROWAVE_LAB_ICON = '/microwave-lab-icon.webp'
 export const MICROWAVE_LAB_ICON_PNG = '/microwave-lab-icon.png'
 export const MICROWAVE_LAB_OG_IMAGE = '/og-image.jpg'
+/** Wide banner artwork shown alone in the cinematic intro (1280×426). */
+export const MICROWAVE_LAB_INTRO_BANNER = '/microwave-lab-intro-banner.webp'
+export const MICROWAVE_LAB_INTRO_BANNER_JPG = '/microwave-lab-intro-banner.jpg'
 
 export const BRAND_NAME = 'MICROWAVE LAB'
 export const BRAND_SUBTITLE = 'Interactive Electromagnetic Research Laboratory'
