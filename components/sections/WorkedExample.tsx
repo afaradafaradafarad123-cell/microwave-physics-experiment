@@ -9,10 +9,10 @@ export function WorkedExample() {
   const { geometry } = metrics
   const signal = metrics.signal
 
-  const termR = 0.5 * Math.exp(-geometry.r / 2.5)
-  const termS = 0.2 * Math.exp(-geometry.s / 2.5)
-  const termP = 0.3 * Math.exp(-geometry.p / 1.5)
-  const rawSum = termR + termS + termP
+  const nearest = Math.min(geometry.r, geometry.s)
+  const termNearest = 0.85 * Math.exp(-nearest / 1.6)
+  const termP = 0.35 * Math.exp(-geometry.p / 0.9)
+  const rawSum = termNearest + termP
 
   const rows = [
     {
@@ -27,12 +27,12 @@ export function WorkedExample() {
     },
     {
       label: 'r — الميكروويف إلى اللابتوب',
-      formula: '√((x_m − d)² + z_m²)',
+      formula: '√((x_m − x_l)² + (z_m − z_l)²)',
       value: `${formatNumber(geometry.r, 3)} m`,
     },
     {
       label: 's — الميكروويف إلى الراوتر',
-      formula: '√(x_m² + z_m²)',
+      formula: '√((x_m − x_r)² + (z_m − z_r)²)',
       value: `${formatNumber(geometry.s, 3)} m`,
     },
     {
@@ -41,18 +41,13 @@ export function WorkedExample() {
       value: `${formatNumber(geometry.p, 3)} m`,
     },
     {
-      label: 'حد r في معامل التداخل',
-      formula: '0.50 · e^(−r/2.5)',
-      value: formatNumber(termR, 4),
+      label: 'حد أقرب جهاز (min(r, s)) في معامل التداخل',
+      formula: '0.85 · e^(−min(r,s)/1.6)',
+      value: formatNumber(termNearest, 4),
     },
     {
-      label: 'حد s في معامل التداخل',
-      formula: '0.20 · e^(−s/2.5)',
-      value: formatNumber(termS, 4),
-    },
-    {
-      label: 'حد p في معامل التداخل',
-      formula: '0.30 · e^(−p/1.5)',
+      label: 'حد المسار p في معامل التداخل',
+      formula: '0.35 · e^(−p/0.9)',
       value: formatNumber(termP, 4),
     },
     {
@@ -62,7 +57,7 @@ export function WorkedExample() {
     },
     {
       label: 'معدل النقل المستخدم في المحاكاة',
-      formula: config.microwaveOn ? 'max(1, T_off·(1 − 0.98·I))' : 'T_off(d)',
+      formula: config.microwaveOn ? 'max(0.1, T_off·(1 − 0.98·I))' : 'T_off(d)',
       value: `${formatNumber(metrics.throughput, 2)} Mbit/s`,
     },
     {

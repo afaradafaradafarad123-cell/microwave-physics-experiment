@@ -16,6 +16,7 @@ import * as THREE from 'three'
 import { useExperiment } from '@/components/providers/ExperimentProvider'
 import { useTheme } from '@/components/providers/ThemeProvider'
 import { layoutDistance } from '@/lib/simulation'
+import { LAB_TOUR_PRESETS, LAB_TOUR_PROGRESS_EVENT, type LabTourProgressDetail } from '@/lib/lab-events'
 import type { CameraPreset, DeviceId, LabLayout, QualityProfile, Vec2 } from '@/types/experiment'
 import type { LabelElementMap, OverlayLabel } from './labels'
 import { getScenePalette } from './palette'
@@ -109,19 +110,64 @@ function CameraRig({
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [preset, layout.router.x, layout.router.z, layout.laptop.x, layout.laptop.z, layout.microwave.x, layout.microwave.z, aspect],
   )
+  const tourCurves = useMemo(() => {
+    const views = LAB_TOUR_PRESETS.map((tourPreset) => computeView(tourPreset, layout, aspect))
+    return {
+      pos: new THREE.CatmullRomCurve3(views.map((v) => v.pos), false, 'centripetal', 0.5),
+      target: new THREE.CatmullRomCurve3(views.map((v) => v.target), false, 'centripetal', 0.5),
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [layout.router.x, layout.router.z, layout.laptop.x, layout.laptop.z, layout.microwave.x, layout.microwave.z, aspect])
+
   const animating = useRef(true)
+  const tourRef = useRef<{ active: boolean; progress: number; userOverride: boolean }>({
+    active: false,
+    progress: 0,
+    userOverride: false,
+  })
+  const tourPos = useMemo(() => new THREE.Vector3(), [])
+  const tourTarget = useMemo(() => new THREE.Vector3(), [])
   const initialTarget = useRef(view.target.clone())
 
   useEffect(() => {
-    // While a device is being dragged (controls disabled) the camera holds still,
-    // then re-frames the new layout once the drag ends.
-    if (enabled) animating.current = true
+    const onTourProgress = (event: Event) => {
+      const detail = (event as CustomEvent<LabTourProgressDetail>).detail
+      if (!detail) return
+      if (!detail.active) {
+        tourRef.current.active = false
+        tourRef.current.userOverride = false
+        return
+      }
+      if (!tourRef.current.userOverride) {
+        tourRef.current.active = true
+        tourRef.current.progress = detail.progress
+        animating.current = false
+      }
+    }
+    window.addEventListener(LAB_TOUR_PROGRESS_EVENT, onTourProgress)
+    return () => window.removeEventListener(LAB_TOUR_PROGRESS_EVENT, onTourProgress)
+  }, [])
+
+  useEffect(() => {
+    // Explicit preset button / stage click always cancels scroll scrubbing.
+    if (enabled) {
+      tourRef.current.active = false
+      animating.current = true
+    }
   }, [preset, nonce, view, enabled])
 
   useFrame((_, delta) => {
     const controls = controlsRef.current
     if (!controls) return
-    if (animating.current) {
+
+    if (enabled && tourRef.current.active && !tourRef.current.userOverride) {
+      const t = tourRef.current.progress
+      tourCurves.pos.getPoint(t, tourPos)
+      tourCurves.target.getPoint(t, tourTarget)
+      const alpha = 1 - Math.exp(-delta * 8.5)
+      camera.position.lerp(tourPos, alpha)
+      controls.target.lerp(tourTarget, alpha)
+    } else if (animating.current) {
       const alpha = 1 - Math.exp(-delta * 5.5)
       camera.position.lerp(view.pos, alpha)
       controls.target.lerp(view.target, alpha)
@@ -146,6 +192,11 @@ function CameraRig({
       maxDistance={28}
       maxPolarAngle={Math.PI / 2 - 0.04}
       target={initialTarget.current}
+      onStart={() => {
+        animating.current = false
+        tourRef.current.active = false
+        tourRef.current.userOverride = true
+      }}
     />
   )
 }
