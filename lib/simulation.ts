@@ -110,10 +110,23 @@ export function normalizeLayout(layout: LabLayout): LabLayout {
   const distance = Math.hypot(dx, dz)
 
   if (distance < 1e-6) {
-    laptop = clampPointToLab({ x: router.x + DISTANCE_MIN, z: router.z })
+    const dirX = router.x + DISTANCE_MIN <= LAB_BOUNDS.maxX ? 1 : -1
+    laptop = clampPointToLab({ x: router.x + dirX * DISTANCE_MIN, z: router.z })
   } else if (distance < DISTANCE_MIN) {
     const k = DISTANCE_MIN / distance
     laptop = clampPointToLab({ x: router.x + dx * k, z: router.z + dz * k })
+    const adjustedDistance = Math.hypot(laptop.x - router.x, laptop.z - router.z)
+    if (adjustedDistance < DISTANCE_MIN - 1e-3) {
+      const centerX = (LAB_BOUNDS.minX + LAB_BOUNDS.maxX) / 2
+      const centerZ = (LAB_BOUNDS.minZ + LAB_BOUNDS.maxZ) / 2
+      const toCenterX = centerX - router.x
+      const toCenterZ = centerZ - router.z
+      const len = Math.hypot(toCenterX, toCenterZ) || 1
+      laptop = clampPointToLab({
+        x: router.x + (toCenterX / len) * DISTANCE_MIN,
+        z: router.z + (toCenterZ / len) * DISTANCE_MIN,
+      })
+    }
   } else if (distance > DISTANCE_MAX) {
     const k = DISTANCE_MAX / distance
     laptop = clampPointToLab({ x: router.x + dx * k, z: router.z + dz * k })

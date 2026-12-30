@@ -268,7 +268,7 @@ export const TOPICS: AssistantTopic[] = [
       paragraphs: [
         'معدل نقل البيانات هو كمية البيانات التي تُنقل فعليًا في وحدة الزمن، ويُقاس هنا بوحدة Mbit/s أي مليون بت في الثانية.',
         `الشاشات الحية تعرض القراءات المحاكاة الحالية، بينما القيمة المتوقعة من النموذج عند إعداداتك الحالية هي ${formatNumber(ctx.metrics.throughput, 2)} Mbit/s (خط الأساس بدون ميكروويف: ${formatNumber(ctx.metrics.baseline, 2)} Mbit/s).`,
-        'في النموذج: T_off(d) = max(8, 72 / (1 + 0.18·(d−1)^1.6)) عند إيقاف الميكروويف، و T_on = max(1, T_off·(1 − 0.98·I)) عند تشغيله.',
+        'في النموذج: T_off(d) = max(8, 72 / (1 + 0.18·(d−1)^1.6)) عند إيقاف الميكروويف، و T_on = max(0.1, T_off·(1 − 0.98·I)) عند تشغيله.',
         'القراءات أثناء التشغيل تتضمن تذبذبًا توضيحيًا ±6% لمحاكاة تغير القياسات، أما القيمة المتوقعة فتأتي من المعادلة مباشرة.',
       ],
       usedCurrentValues: true,
@@ -322,7 +322,7 @@ export const TOPICS: AssistantTopic[] = [
     answer: (ctx) => ({
       title: 'النموذج الرياضي الشفاف',
       paragraphs: [
-        'نموذج معدل النقل: T_off(d) = max(8, 72 / (1 + 0.18·(d−1)^1.6)) بوحدة Mbit/s. ثم معامل التداخل I = clamp(0.85·e^(−min(r,s)/1.6) + 0.35·e^(−p/0.9), 0, 1). وعند تشغيل الميكروويف: T_on = max(1, T_off·(1 − 0.98·I)).',
+        'نموذج معدل النقل: T_off(d) = max(8, 72 / (1 + 0.18·(d−1)^1.6)) بوحدة Mbit/s. ثم معامل التداخل I = clamp(0.85·e^(−min(r,s)/1.6) + 0.35·e^(−p/0.9), 0, 1). وعند تشغيل الميكروويف: T_on = max(0.1, T_off·(1 − 0.98·I)).',
         'نموذج قوة الإشارة مستقل: RSSI_est(d) = RSSI_ref − 10·n·log10(d/d_ref) − Interference_loss، مع RSSI_ref = −32 dBm، n = 3، d_ref = 1 m، وخسارة تداخل = 6 dB × I عندما يكون الميكروويف ON.',
         `بالقيم الحالية: d = ${formatNumber(ctx.metrics.distance, 2)} m، r = ${formatNumber(ctx.metrics.geometry.r, 2)} m، s = ${formatNumber(ctx.metrics.geometry.s, 2)} m، p = ${formatNumber(ctx.metrics.geometry.p, 2)} m، I = ${formatNumber(ctx.metrics.interference, 3)}.`,
         `ينتج: خط الأساس ${formatNumber(ctx.metrics.baseline, 2)} Mbit/s، ومعدل النقل ${formatNumber(ctx.metrics.throughput, 2)} Mbit/s، وتقدير الإشارة ${formatNumber(ctx.metrics.signal.estimateDbm, 1)} dBm.`,
