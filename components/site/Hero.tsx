@@ -134,6 +134,38 @@ export function Hero() {
             repeat: -1,
           },
         )
+        gsap.to(q('[data-hero-grid]'), {
+          y: 48,
+          ease: 'none',
+          scrollTrigger: { trigger: root, start: 'top top', end: 'bottom top', scrub: 0.45 },
+        })
+      })
+
+      // Fine-pointer desktop: subtle magnetic hover on primary hero action buttons using quickTo.
+      mm.add('(min-width: 768px) and (pointer: fine) and (prefers-reduced-motion: no-preference)', () => {
+        const cleanups: (() => void)[] = []
+        gsap.utils.toArray<HTMLElement>('[data-hero="actions"] > a', root).forEach((button) => {
+          const xTo = gsap.quickTo(button, 'x', { duration: 0.35, ease: 'power3.out' })
+          const yTo = gsap.quickTo(button, 'y', { duration: 0.35, ease: 'power3.out' })
+          const onMove = (event: PointerEvent) => {
+            const rect = button.getBoundingClientRect()
+            const dx = (event.clientX - (rect.left + rect.width / 2)) * 0.14
+            const dy = (event.clientY - (rect.top + rect.height / 2)) * 0.18
+            xTo(dx)
+            yTo(dy)
+          }
+          const onLeave = () => {
+            xTo(0)
+            yTo(0)
+          }
+          button.addEventListener('pointermove', onMove)
+          button.addEventListener('pointerleave', onLeave)
+          cleanups.push(() => {
+            button.removeEventListener('pointermove', onMove)
+            button.removeEventListener('pointerleave', onLeave)
+          })
+        })
+        return () => cleanups.forEach((fn) => fn())
       })
     },
     { scope: rootRef },
@@ -142,7 +174,10 @@ export function Hero() {
   return (
     <section id="hero" ref={rootRef} className="no-print relative overflow-hidden pt-24 sm:pt-28">
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-        <div className="sci-grid absolute inset-0 opacity-70 [mask-image:linear-gradient(to_bottom,black,transparent_88%)]" />
+        <div
+          data-hero-grid
+          className="sci-grid absolute inset-0 opacity-70 will-change-transform [mask-image:linear-gradient(to_bottom,black,transparent_88%)]"
+        />
         <div className="absolute inset-x-0 top-0 h-[26rem] bg-gradient-to-b from-primary/[0.09] via-transparent to-transparent" />
       </div>
 

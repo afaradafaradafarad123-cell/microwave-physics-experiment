@@ -1,5 +1,6 @@
 'use client'
 
+import { useRef } from 'react'
 import { gsap, ScrollTrigger, useGSAP } from '@/lib/gsap'
 
 function isEligible(element: Element): boolean {
@@ -13,6 +14,8 @@ function isEligible(element: Element): boolean {
  * context, so it is reverted automatically on unmount.
  */
 export function ScrollFX() {
+  const progressRef = useRef<HTMLDivElement>(null)
+
   useGSAP(() => {
     const root = document.querySelector('main#main')
     if (!root) return
@@ -28,6 +31,25 @@ export function ScrollFX() {
     const upBlocks = select<HTMLElement>('[data-reveal="up"]')
     const groups = select<HTMLElement>('[data-reveal="group"]')
     const paragraphGroups = select<HTMLElement>('[data-reveal="paragraphs"]')
+
+    // Top GPU-only reading progress bar (RTL right-to-left).
+    mm.add('(prefers-reduced-motion: no-preference)', () => {
+      const bar = progressRef.current
+      if (!bar) return
+      gsap.set(bar, { scaleX: 0, transformOrigin: 'right center' })
+      gsap.to(bar, {
+        scaleX: 1,
+        ease: 'none',
+        scrollTrigger: {
+          id: 'site-scroll-progress',
+          trigger: document.body,
+          start: 'top top',
+          end: 'bottom bottom',
+          scrub: 0.25,
+          invalidateOnRefresh: true,
+        },
+      })
+    })
 
     // Desktop: scrub-linked word reveals and longer, calmer entrances.
     mm.add('(min-width: 768px) and (prefers-reduced-motion: no-preference)', () => {
@@ -224,5 +246,16 @@ export function ScrollFX() {
     }
   }, [])
 
-  return null
+  return (
+    <div
+      aria-hidden="true"
+      className="no-print pointer-events-none fixed inset-x-0 top-0 z-50 h-[2.5px] bg-transparent"
+    >
+      <div
+        ref={progressRef}
+        className="h-full w-full origin-right bg-gradient-to-l from-primary via-electric to-accent will-change-transform"
+        style={{ transform: 'scaleX(0)' }}
+      />
+    </div>
+  )
 }

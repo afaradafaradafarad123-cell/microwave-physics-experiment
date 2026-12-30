@@ -1,8 +1,9 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
+import { gsap } from '@/lib/gsap'
 import type { QualityProfile, Vec2 } from '@/types/experiment'
 import type { ScenePalette } from './palette'
 
@@ -24,41 +25,54 @@ export function MicrowaveModel({ palette, position, on, quality }: MicrowaveMode
   const displayMaterial = useRef<THREE.MeshStandardMaterial>(null)
   const cavityLight = useRef<THREE.PointLight>(null)
   const rings = useRef<(THREE.Mesh | null)[]>([])
+  const powerRef = useRef({ level: on ? 1 : 0 })
   const ringCount = quality === 'low' ? 1 : quality === 'balanced' ? 3 : 5
+
+  useEffect(() => {
+    const tween = gsap.to(powerRef.current, {
+      level: on ? 1 : 0,
+      duration: on ? 0.65 : 0.5,
+      ease: on ? 'power3.out' : 'power2.out',
+      overwrite: true,
+    })
+    return () => {
+      tween.kill()
+    }
+  }, [on])
 
   useFrame(({ clock }, delta) => {
     const time = clock.getElapsedTime()
+    const power = powerRef.current.level
 
-    if (turntable.current && on) {
-      turntable.current.rotation.y += delta * 1.25
+    if (turntable.current && power > 0.005) {
+      turntable.current.rotation.y += delta * 1.25 * power
     }
 
     if (glassMaterial.current) {
-      const target = on ? 0.22 + 0.14 * Math.sin(time * 5) : 0.02
-      glassMaterial.current.emissiveIntensity = THREE.MathUtils.lerp(glassMaterial.current.emissiveIntensity, target, Math.min(1, delta * 5))
+      const target = 0.02 + power * (0.24 + 0.14 * Math.sin(time * 5))
+      glassMaterial.current.emissiveIntensity = target
     }
 
     if (displayMaterial.current) {
-      const target = on ? 1.3 + 0.35 * Math.sin(time * 3) : 0.06
-      displayMaterial.current.emissiveIntensity = THREE.MathUtils.lerp(displayMaterial.current.emissiveIntensity, target, Math.min(1, delta * 5))
+      const target = 0.06 + power * (1.3 + 0.35 * Math.sin(time * 3))
+      displayMaterial.current.emissiveIntensity = target
     }
 
     if (cavityLight.current) {
-      const target = on ? 2.2 + 0.5 * Math.sin(time * 5) : 0
-      cavityLight.current.intensity = THREE.MathUtils.lerp(cavityLight.current.intensity, target, Math.min(1, delta * 4))
+      cavityLight.current.intensity = power * (2.3 + 0.5 * Math.sin(time * 5))
     }
 
     rings.current.forEach((mesh, index) => {
       if (!mesh) return
-      if (!on) {
-        ;(mesh.material as THREE.MeshBasicMaterial).opacity = 0
+      const material = mesh.material as THREE.MeshBasicMaterial
+      if (power <= 0.005) {
+        material.opacity = 0
         return
       }
-      const phase = (((time * 0.5 + index / ringCount) % 1) + 1) % 1
-      const scale = 0.3 + phase * 1.8
+      const phase = (((time * (0.35 + 0.2 * power) + index / ringCount) % 1) + 1) % 1
+      const scale = 0.3 + phase * (1.2 + 0.65 * power)
       mesh.scale.set(scale, scale, 1)
-      const material = mesh.material as THREE.MeshBasicMaterial
-      material.opacity = (1 - phase) * 0.5
+      material.opacity = (1 - phase) * 0.52 * power
     })
   })
 
